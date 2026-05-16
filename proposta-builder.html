@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KAIA — Criador de Propostas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="proposta-template.js"></script>
+  <style>
+    :root {
+      --bg: #1a1b17;
+      --panel: #242520;
+      --panel2: #2e2f2a;
+      --border: #3d3f38;
+      --gold: #c4a96a;
+      --gold-dim: rgba(196, 169, 106, 0.25);
+      --text: #f5f3ee;
+      --muted: #9a9b90;
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'Jost', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-shrink: 0;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header h1 {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 300;
+      letter-spacing: 1px;
+    }
+    header h1 span { color: var(--gold); }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      padding: 9px 16px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-primary { background: var(--gold); color: #1a1b17; border-color: var(--gold); font-weight: 500; }
+    .btn-primary:hover { opacity: 0.9; color: #1a1b17; }
+    main {
+      display: grid;
+      grid-template-columns: minmax(340px, 420px) 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+    .editor {
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .preview-wrap {
+      display: flex;
+      flex-direction: column;
+      background: #111;
+      min-height: 0;
+    }
+    .preview-bar {
+      padding: 10px 16px;
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    #preview-frame {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background: #fff;
+    }
+    .section {
+      border-bottom: 1px solid var(--border);
+    }
+    .section-head {
+      padding: 14px 18px;
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    .section-head:hover { background: var(--panel2); }
+    .section-body { padding: 0 18px 18px; display: none; }
+    .section.open .section-body { display: block; }
+    .section.open .section-head::after { content: '−'; }
+    .section-head::after { content: '+'; color: var(--muted); }
+    .field { margin-bottom: 14px; }
+    .field label {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 300;
+      border-radius: 2px;
+      resize: vertical;
+    }
+    .field textarea { min-height: 80px; line-height: 1.5; }
+    .field input:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .hint {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+      font-style: italic;
+    }
+    .para-count {
+      font-size: 10px;
+      color: var(--gold);
+      margin-top: 4px;
+    }
+    .lang-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 14px;
+    }
+    .lang-tab {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .lang-tab.active {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .lang-panel { display: none; }
+    .lang-panel.active { display: block; }
+    .conceito-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      margin-bottom: 12px;
+      border-radius: 2px;
+    }
+    .conceito-block h4 {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+    .img-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .img-slot {
+      border: 1px dashed var(--border);
+      padding: 8px;
+      text-align: center;
+      font-size: 9px;
+      color: var(--muted);
+      cursor: pointer;
+      min-height: 72px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow: hidden;
+      position: relative;
+    }
+    .img-slot img {
+      width: 100%;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 2px;
+    }
+    .img-slot input { display: none; }
+    .img-slot.has-img { border-style: solid; border-color: var(--gold-dim); }
+    .img-slot .clear-img {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      border: none;
+      width: 18px;
+      height: 18px;
+      font-size: 10px;
+      cursor: pointer;
+      border-radius: 50%;
+      display: none;
+    }
+    .img-slot.has-img .clear-img { display: block; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--gold);
+      color: #1a1b17;
+      padding: 12px 20px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 100;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; }
+      .editor { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>KAIA <span>Proposta Builder</span></h1>
+  <div class="toolbar">
+    <button class="btn" type="button" id="btn-save">Guardar rascunho</button>
+    <button class="btn" type="button" id="btn-load">Carregar</button>
+    <button class="btn" type="button" id="btn-json-export">JSON</button>
+    <button class="btn" type="button" id="btn-json-import">Importar JSON</button>
+    <button class="btn btn-primary" type="button" id="btn-export-html">Exportar HTML</button>
+    <button class="btn btn-primary" type="button" id="btn-export-pdf">Exportar PDF</button>
+  </div>
+</header>
+
+<main>
+  <aside class="editor" id="editor"></aside>
+  <div class="preview-wrap">
+    <div class="preview-bar">Pré-visualização ao vivo</div>
+    <iframe id="preview-frame" title="Pré-visualização da proposta"></iframe>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="json-file-input" accept=".json" hidden>
+
+<script>
+const STORAGE_KEY = 'kaia-proposta-rascunho';
+let propostaData = getDefaultPropostaData();
+let cssText = '';
+let currentLang = 'pt';
+let previewTimer = null;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function countParagraphs(text) {
+  return splitParagraphs(text).length;
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+function collectFormData() {
+  const capa = {
+    cliente: document.getElementById('capa-cliente').value.trim(),
+    subtitulo: document.getElementById('capa-subtitulo').value.trim(),
+    data: document.getElementById('capa-data').value.trim(),
+    langPrompt: document.getElementById('capa-lang').value.trim(),
+  };
+
+  ['pt', 'en'].forEach((lang) => {
+    const p = lang;
+    propostaData.conteudo[p].selecaoTitulo = document.getElementById(`${p}-selecao-titulo`).value.trim();
+    propostaData.conteudo[p].selecaoSubtitulo = document.getElementById(`${p}-selecao-sub`).value.trim();
+    propostaData.conteudo[p].selecaoConfirmacao = document.getElementById(`${p}-selecao-conf`).value.trim();
+    propostaData.conteudo[p].intro = {
+      label: document.getElementById(`${p}-intro-label`).value.trim(),
+      titulo: document.getElementById(`${p}-intro-titulo`).value.trim(),
+      textos: document.getElementById(`${p}-intro-textos`).value.trim(),
+    };
+    propostaData.conteudo[p].agradecimentos = document.getElementById(`${p}-agrad`).value.trim();
+    propostaData.conteudo[p].flowerBar = {
+      tag: document.getElementById(`${p}-fb-tag`).value.trim(),
+      titulo: document.getElementById(`${p}-fb-titulo`).value.trim(),
+      subtitulo: document.getElementById(`${p}-fb-sub`).value.trim(),
+      texto: document.getElementById(`${p}-fb-texto`).value.trim(),
+      items: document.getElementById(`${p}-fb-items`).value.trim(),
+      fecho: document.getElementById(`${p}-fb-fecho`).value.trim(),
+    };
+    for (let i = 0; i < 3; i++) {
+      propostaData.conteudo[p].conceitos[i] = {
+        tag: document.getElementById(`${p}-c${i}-tag`).value.trim(),
+        nome: document.getElementById(`${p}-c${i}-nome`).value.trim(),
+        para: document.getElementById(`${p}-c${i}-para`).value.trim(),
+        descricao: document.getElementById(`${p}-c${i}-desc`).value.trim(),
+        coerencia: document.getElementById(`${p}-c${i}-coer`).value.trim(),
+        pecas: [
+          document.getElementById(`${p}-c${i}-p0`).value.trim(),
+          document.getElementById(`${p}-c${i}-p1`).value.trim(),
+          document.getElementById(`${p}-c${i}-p2`).value.trim(),
+          document.getElementById(`${p}-c${i}-p3`).value.trim(),
+        ],
+      };
+    }
+  });
+
+  propostaData.capa = capa;
+  return propostaData;
+}
+
+function renderEditor() {
+  const d = propostaData;
+  const editor = document.getElementById('editor');
+
+  let html = `
+    <div class="section open">
+      <div class="section-head" data-section>Capa</div>
+      <div class="section-body">
+        ${buildField('capa-cliente', 'Nome do cliente', d.capa.cliente)}
+        ${buildField('capa-subtitulo', 'Subtítulo', d.capa.subtitulo)}
+        ${buildField('capa-data', 'Data e local', d.capa.data)}
+        ${buildField('capa-lang', 'Texto idiomas', d.capa.langPrompt)}
+      </div>
+    </div>
+
+    <div class="section open">
+      <div class="section-head" data-section>Textos (PT / EN)</div>
+      <div class="section-body">
+        <div class="lang-tabs">
+          <button type="button" class="lang-tab active" data-lang="pt">Português</button>
+          <button type="button" class="lang-tab" data-lang="en">English</button>
+        </div>
+        ${['pt', 'en'].map((lang) => langPanelHtml(lang, d.conteudo[lang])).join('')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head" data-section>Imagens — 3 conceitos × 4 fotos</div>
+      <div class="section-body">${conceitoImagesHtml()}</div>
+    </div>
+
+    <div class="section">
+      <div class="section-head" data-section>Imagens — Flower Bar (até 16)</div>
+      <div class="section-body">${flowerBarImagesHtml()}</div>
+    </div>
+  `;
+
+  html = html.replace(/<div/g, '<div').replace(/<\/motion>/g, '</div>');
+  editor.innerHTML = html;
+  fixCapaIds();
+  initParagraphCounts();
+  bindEditorEvents();
+  updatePreview();
+}
+
+function initParagraphCounts() {
+  document.querySelectorAll('[id$="-intro-textos"], [id$="-agrad"]').forEach((el) => {
+    const countEl = document.getElementById('count-' + el.id);
+    if (countEl) countEl.textContent = countParagraphs(el.value) + ' parágrafo(s)';
+  });
+}
+
+function fixCapaIds() {
+  const d = propostaData.capa;
+  document.getElementById('capa-cliente').value = d.cliente || '';
+  document.getElementById('capa-subtitulo').value = d.subtitulo || '';
+  document.getElementById('capa-data').value = d.data || '';
+  document.getElementById('capa-lang').value = d.langPrompt || '';
+}
+
+function buildField(id, label, value, opts = {}) {
+  if (opts.textarea) {
+    return `<div class="field"><label for="${id}">${label}</label>
+      <textarea id="${id}" rows="${opts.rows || 4}">${escapeHtml(value || '')}</textarea>
+      ${opts.hint ? `<p class="hint">${opts.hint}</p>` : ''}
+      ${opts.countParas ? `<p class="para-count" id="count-${id}">0 parágrafo(s)</p>` : ''}
+    </div>`;
+  }
+  return `<div class="field"><label for="${id}">${label}</label>
+    <input type="text" id="${id}" value="${escapeHtml(value || '')}"></div>`;
+}
+
+function langPanelHtml(lang, c) {
+  const active = lang === 'pt' ? 'active' : '';
+  const label = lang === 'pt' ? 'Português' : 'English';
+  let conceitosHtml = '';
+  for (let i = 0; i < 3; i++) {
+    const co = c.conceitos[i] || {};
+    conceitosHtml += `<div class="conceito-block"><h4>Conceito ${i + 1}</h4>
+      ${buildField(`${lang}-c${i}-tag`, 'Tag', co.tag)}
+      ${buildField(`${lang}-c${i}-nome`, 'Nome', co.nome)}
+      ${buildField(`${lang}-c${i}-para`, 'Para quem', co.para)}
+      ${buildField(`${lang}-c${i}-desc`, 'Descrição', co.descricao, { textarea: true, rows: 3 })}
+      ${buildField(`${lang}-c${i}-coer`, 'Coerência', co.coerencia)}
+      ${buildField(`${lang}-c${i}-p0`, 'Peça 1', (co.pecas || [])[0])}
+      ${buildField(`${lang}-c${i}-p1`, 'Peça 2', (co.pecas || [])[1])}
+      ${buildField(`${lang}-c${i}-p2`, 'Peça 3', (co.pecas || [])[2])}
+      ${buildField(`${lang}-c${i}-p3`, 'Peça 4', (co.pecas || [])[3])}
+    </div>`;
+  }
+
+  return `<div class="lang-panel ${active}" data-lang-panel="${lang}">
+    ${buildField(`${lang}-selecao-titulo`, 'Título — Sugestão de flores', c.selecaoTitulo)}
+    ${buildField(`${lang}-selecao-sub`, 'Subtítulo seleção', c.selecaoSubtitulo, { textarea: true, rows: 2 })}
+    ${buildField(`${lang}-selecao-conf`, 'Mensagem após seleção ({nome})', c.selecaoConfirmacao)}
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+    ${buildField(`${lang}-intro-label`, 'Intro — label', c.intro?.label)}
+    ${buildField(`${lang}-intro-titulo`, 'Intro — título', c.intro?.titulo)}
+    ${buildField(`${lang}-intro-textos`, 'Intro — parágrafos', c.intro?.textos, {
+      textarea: true,
+      rows: 6,
+      hint: 'Separa parágrafos com uma linha em branco.',
+      countParas: true,
+    })}
+    ${conceitosHtml}
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+    <p style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:12px">Flower Bar</p>
+    ${buildField(`${lang}-fb-tag`, 'Tag', c.flowerBar?.tag)}
+    ${buildField(`${lang}-fb-titulo`, 'Título', c.flowerBar?.titulo)}
+    ${buildField(`${lang}-fb-sub`, 'Subtítulo', c.flowerBar?.subtitulo)}
+    ${buildField(`${lang}-fb-texto`, 'Texto', c.flowerBar?.texto, { textarea: true, rows: 3 })}
+    ${buildField(`${lang}-fb-items`, 'Itens (1 por linha)', c.flowerBar?.items, { textarea: true, rows: 5, hint: 'Um item por linha.' })}
+    ${buildField(`${lang}-fb-fecho`, 'Fecho', c.flowerBar?.fecho)}
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0">
+    ${buildField(`${lang}-agrad`, 'Agradecimentos', c.agradecimentos, {
+      textarea: true,
+      rows: 6,
+      hint: 'Separa parágrafos com linha em branco.',
+      countParas: true,
+    })}
+  </div>`;
+}
+
+function conceitoImagesHtml() {
+  let h = '';
+  const labels = ['Pérgula', 'Passagem', 'Welcome', 'Seating'];
+  for (let c = 0; c < 3; c++) {
+    h += `<p style="font-size:10px;letter-spacing:2px;color:var(--gold);margin:12px 0 8px">Conceito ${c + 1}</p><div class="img-grid">`;
+    for (let p = 0; p < 4; p++) {
+      const src = (propostaData.imagens.conceitos[c] || [])[p] || '';
+      h += imageSlotHtml(`img-c${c}-p${p}`, labels[p], src);
+    }
+    h += '</div>';
+  }
+  return h;
+}
+
+function flowerBarImagesHtml() {
+  let h = '<div class="img-grid">';
+  const count = Math.max(12, (propostaData.imagens.flowerBar || []).length);
+  for (let i = 0; i < count; i++) {
+    h += imageSlotHtml(`img-fb-${i}`, `FB ${i + 1}`, propostaData.imagens.flowerBar[i] || '');
+  }
+  h += '</div><button type="button" class="btn" id="btn-add-fb" style="margin-top:10px">+ Adicionar slot FB</button>';
+  return h;
+}
+
+function imageSlotHtml(id, label, src) {
+  const has = src ? 'has-img' : '';
+  const preview = src
+    ? `<img src="${src}" alt="">`
+    : '<span style="opacity:0.5;font-size:11px">+ foto</span>';
+  return `<label class="img-slot ${has}" data-slot="${id}">
+    <input type="file" accept="image/*" id="${id}-file">
+    <span>${label}</span>${preview}
+    <button type="button" class="clear-img" data-clear="${id}">×</button>
+  </label>`;
+}
+
+function bindEditorEvents() {
+  document.querySelectorAll('[data-section]').forEach((head) => {
+    head.addEventListener('click', () => head.parentElement.classList.toggle('open'));
+  });
+
+  document.querySelectorAll('.lang-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.lang-tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('.lang-panel').forEach((p) => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelector(`[data-lang-panel="${tab.dataset.lang}"]`).classList.add('active');
+    });
+  });
+
+  document.getElementById('editor').addEventListener('input', (e) => {
+    if (e.target.id?.includes('intro-textos') || e.target.id?.includes('-agrad')) {
+      const countEl = document.getElementById('count-' + e.target.id);
+      if (countEl) countEl.textContent = countParagraphs(e.target.value) + ' parágrafo(s)';
+    }
+    schedulePreview();
+  });
+
+  document.getElementById('editor').addEventListener('change', async (e) => {
+    if (e.target.type === 'file' && e.target.files[0]) {
+      const url = await readFileAsDataUrl(e.target.files[0]);
+      const slotId = e.target.id.replace('-file', '');
+      setImageSlot(slotId, url);
+      schedulePreview();
+    }
+  });
+
+  document.getElementById('editor').addEventListener('click', (e) => {
+    if (e.target.dataset.clear) {
+      setImageSlot(e.target.dataset.clear, '');
+      schedulePreview();
+    }
+    if (e.target.id === 'btn-add-fb') {
+      propostaData.imagens.flowerBar.push('');
+      renderEditor();
+    }
+  });
+
+  document.getElementById('btn-save').onclick = saveDraft;
+  document.getElementById('btn-load').onclick = loadDraft;
+  document.getElementById('btn-export-html').onclick = exportHtml;
+  document.getElementById('btn-export-pdf').onclick = exportPdf;
+  document.getElementById('btn-json-export').onclick = exportJson;
+  document.getElementById('btn-json-import').onclick = () => document.getElementById('json-file-input').click();
+  document.getElementById('json-file-input').onchange = importJson;
+}
+
+function setImageSlot(slotId, url) {
+  const m = slotId.match(/^img-c(\d)-p(\d)$/);
+  if (m) {
+    const ci = +m[1];
+    const pi = +m[2];
+    if (!propostaData.imagens.conceitos[ci]) propostaData.imagens.conceitos[ci] = [];
+    propostaData.imagens.conceitos[ci][pi] = url;
+  }
+  const fb = slotId.match(/^img-fb-(\d+)$/);
+  if (fb) {
+    const i = +fb[1];
+    propostaData.imagens.flowerBar[i] = url;
+  }
+  const label = document.querySelector(`[data-slot="${slotId}"]`);
+  if (label) {
+    label.classList.toggle('has-img', !!url);
+    const span = label.querySelector('span');
+    const existing = label.querySelector('img');
+    if (existing) existing.remove();
+    if (url) {
+      const img = document.createElement('img');
+      img.src = url;
+      label.appendChild(img);
+    }
+  }
+}
+
+function schedulePreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(updatePreview, 400);
+}
+
+function updatePreview() {
+  if (!cssText) return;
+  collectFormData();
+  const html = buildPropostaHtml(propostaData, cssText);
+  const frame = document.getElementById('preview-frame');
+  frame.srcdoc = html;
+}
+
+function saveDraft() {
+  collectFormData();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(propostaData));
+    showToast('Rascunho guardado');
+  } catch (e) {
+    showToast('Erro ao guardar — imagens muito grandes?');
+  }
+}
+
+function loadDraft() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) {
+    showToast('Nenhum rascunho encontrado');
+    return;
+  }
+  propostaData = JSON.parse(raw);
+  renderEditor();
+  showToast('Rascunho carregado');
+}
+
+function exportHtml() {
+  collectFormData();
+  const html = buildPropostaHtml(propostaData, cssText);
+  const name = (propostaData.capa.cliente || 'proposta').replace(/\s+/g, '-').toLowerCase();
+  downloadFile(`${name}.html`, html, 'text/html');
+  showToast('HTML exportado');
+}
+
+async function exportPdf() {
+  collectFormData();
+  const html = buildPropostaHtml(propostaData, cssText);
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;left:-9999px;top:0;width:800px;background:#fff';
+  wrap.innerHTML = html;
+  document.body.appendChild(wrap);
+
+  const capa = wrap.querySelector('#capa');
+  const historia = wrap.querySelector('#historia');
+  if (capa) capa.style.display = 'none';
+  if (historia) {
+    historia.classList.add('visivel');
+    historia.style.display = 'block';
+  }
+  const ptBtn = wrap.querySelector('.lang-btn');
+  if (typeof wrap.querySelector === 'function') {
+    const script = wrap.querySelector('script');
+    if (script) script.remove();
+  }
+
+  // Render PT content for PDF
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'width:800px;height:1200px;border:none';
+  document.body.appendChild(iframe);
+  iframe.srcdoc = html;
+
+  await new Promise((r) => {
+    iframe.onload = () => {
+      setTimeout(r, 800);
+    };
+  });
+
+  try {
+    const doc = iframe.contentDocument;
+    doc.getElementById('capa').style.display = 'none';
+    doc.getElementById('historia').classList.add('visivel');
+    if (typeof doc.defaultView.renderHistoria === 'function') {
+      doc.defaultView.renderHistoria('pt');
+    }
+    const target = doc.body;
+    const name = (propostaData.capa.cliente || 'proposta').replace(/\s+/g, '-').toLowerCase();
+    await html2pdf().set({
+      margin: 8,
+      filename: `${name}.pdf`,
+      image: { type: 'jpeg', quality: 0.92 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    }).from(target).save();
+    showToast('PDF exportado');
+  } catch (err) {
+    showToast('PDF: usa Imprimir no HTML exportado');
+    console.error(err);
+  }
+
+  wrap.remove();
+  iframe.remove();
+}
+
+function exportJson() {
+  collectFormData();
+  const name = (propostaData.capa.cliente || 'proposta').replace(/\s+/g, '-').toLowerCase();
+  downloadFile(`${name}.json`, JSON.stringify(propostaData, null, 2), 'application/json');
+  showToast('JSON exportado');
+}
+
+function importJson(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    propostaData = JSON.parse(r.result);
+    renderEditor();
+    showToast('JSON importado');
+  };
+  r.readAsText(file);
+  e.target.value = '';
+}
+
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function init() {
+  const res = await fetch('proposta-styles.css');
+  cssText = await res.text();
+  renderEditor();
+}
+
+init();
+</script>
+</body>
+</html>
