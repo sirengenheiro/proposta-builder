@@ -321,3 +321,175 @@ ${runtimeJs}
 </body>
 </html>`;
 }
+
+/* ─── Importar HTML existente ─── */
+
+function htmlToPlainParagraphs(html) {
+  if (!html) return '';
+  const doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
+  const ps = doc.querySelectorAll('p');
+  if (ps.length) {
+    return [...ps]
+      .map((p) => p.textContent.trim())
+      .filter(Boolean)
+      .join('\n\n');
+  }
+  return html
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
+
+function extractDataImageUrls(html) {
+  const urls = [];
+  const re = /src=["'](data:image\/[^"']+)["']/g;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    if (!urls.includes(m[1])) urls.push(m[1]);
+  }
+  return urls;
+}
+
+function extractScriptVars(html) {
+  const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map((x) => x[1]);
+  const combined = scripts.join('\n');
+  if (!combined.includes('CONTEUDO')) return null;
+  try {
+    const fn = new Function(
+      `${combined}\nreturn {\n  CONTEUDO: typeof CONTEUDO !== "undefined" ? CONTEUDO : null,\n  IMAGENS: typeof IMAGENS !== "undefined" ? IMAGENS : null,\n  SM_IMGS: typeof SM_IMGS !== "undefined" ? SM_IMGS : null\n};`
+    );
+    return fn();
+  } catch (err) {
+    console.error('extractScriptVars:', err);
+    return null;
+  }
+}
+
+function importLangFromHtml(lang) {
+  const defaults = getDefaultPropostaData().conteudo.pt;
+  if (!lang) return { ...defaults };
+
+  const intro = lang.intro || {};
+  let textos = '';
+  if (typeof intro.textos === 'string') textos = intro.textos;
+  else if (Array.isArray(intro.textos)) textos = intro.textos.join('\n\n');
+  else {
+    textos = [intro.texto1, intro.texto2, intro.texto3].filter(Boolean).join('\n\n');
+  }
+
+  let agradecimentos = lang.agradecimentos;
+  if (agradecimentos && typeof agradecimentos === 'object' && agradecimentos.texto) {
+    agradecimentos = htmlToPlainParagraphs(agradecimentos.texto);
+  } else if (Array.isArray(agradecimentos)) {
+    agradecimentos = agradecimentos.join('\n\n');
+  } else if (typeof agradecimentos !== 'string') {
+    agradecimentos = '';
+  }
+
+  const fb = lang.flowerBar || {};
+  const items = Array.isArray(fb.items) ? fb.items.join('\n') : fb.items || '';
+
+  const conceitos = [];
+  for (let i = 0; i < 3; i++) {
+    const c = (lang.conceitos || [])[i] || {};
+    conceitos.push({
+      tag: c.tag || `Conceito ${String.fromCharCode(65 + i)}`,
+      nome: c.nome || '',
+      para: c.para || '',
+      descricao: c.descricao || '',
+      coerencia: c.coerencia || '',
+      pecas: c.pecas?.length
+        ? c.pecas.slice(0, 4)
+        : ['Pérgula', 'Passagem da Noiva', 'Welcome Area', 'Seating Plan'],
+    });
+  }
+
+  return {
+    selecaoTitulo: lang.selecaoTitulo || defaults.selecaoTitulo,
+    selecaoSubtitulo: lang.selecaoSubtitulo || defaults.selecaoSubtitulo,
+    selecaoConfirmacao: lang.selecaoConfirmacao || defaults.selecaoConfirmacao,
+    intro: {
+      label: intro.label || '',
+      titulo: intro.titulo || '',
+      textos,
+    },
+    conceitos,
+    flowerBar: {
+      tag: fb.tag || '',
+      titulo: fb.titulo || '',
+      subtitulo: fb.subtitulo || '',
+      texto: fb.texto || '',
+      items,
+      fecho: fb.fecho || '',
+    },
+    agradecimentos,
+  };
+}
+
+function importImagesFromHtml(html, vars) {
+  const imagens = { conceitos: [[], [], []], flowerBar: [] };
+
+  if (vars?.IMAGENS) {
+    for (let i = 0; i < 3; i++) {
+      const row = [...(vars.IMAGENS.conceitos?.[i] || [])];
+      while (row.length < 4) row.push('');
+      imagens.conceitos[i] = row.slice(0, 4);
+    }
+    imagens.flowerBar = [...(vars.IMAGENS.flowerBar || [])];
+    return imagens;
+  }
+
+  const sm = vars?.SM_IMGS || {};
+  const smUrls = new Set(
+    Object.values(sm).filter((v) => typeof v === 'string' && v.startsWith('data:'))
+  );
+
+  imagens.conceitos[0] = [
+    sm.pergula || '',
+    sm.bouquet || '',
+    '',
+    sm.seating || '',
+  ];
+  for (let i = 1; i < 3; i++) {
+    imagens.conceitos[i] = ['', '', '', ''];
+  }
+
+  const allUrls = extractDataImageUrls(html);
+  imagens.flowerBar = allUrls.filter((u) => !smUrls.has(u));
+
+  return imagens;
+}
+
+function importPropostaFromHtml(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const vars = extractScriptVars(html);
+
+  if (!vars?.CONTEUDO) {
+    throw new Error(
+      'Não encontrei CONTEUDO no HTML. Usa um ficheiro exportado pelo builder ou proposta.html da KAIA.'
+    );
+  }
+
+  let cliente = doc.querySelector('.capa-titulo')?.textContent?.trim() || '';
+  const title = doc.querySelector('title')?.textContent || '';
+  if (!cliente && title) {
+    cliente = title.split('—')[0].split('-')[0].trim();
+  }
+
+  const capa = {
+    cliente,
+    subtitulo: doc.querySelector('.capa-subtitulo')?.textContent?.trim() || '',
+    data: doc.querySelector('.capa-data')?.textContent?.trim() || '',
+    langPrompt:
+      doc.querySelector('.lang-prompt')?.textContent?.trim() ||
+      'Escolhe a tua língua · Choose your language',
+  };
+
+  const imagens = importImagesFromHtml(html, vars);
+  const conteudo = {
+    pt: importLangFromHtml(vars.CONTEUDO.pt),
+    en: importLangFromHtml(vars.CONTEUDO.en),
+  };
+
+  return { capa, imagens, conteudo };
+}

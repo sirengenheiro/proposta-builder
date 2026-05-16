@@ -7,6 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="proposta-template.js"></script>
+  <script src="deploy-config.js"></script>
   <style>
     :root {
       --bg: #1a1b17;
@@ -89,6 +90,31 @@
       color: var(--muted);
       border-bottom: 1px solid var(--border);
       background: var(--panel);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .preview-bar > span { flex: 1; min-width: 80px; }
+    .preview-auto-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 400;
+    }
+    .preview-auto-label input { accent-color: var(--gold); }
+    .preview-bar .btn-sm { padding: 5px 10px; font-size: 8px; }
+    .preview-bar.is-stale > span::after {
+      content: ' · alterações por sincronizar';
+      color: var(--gold);
+      font-style: italic;
+      text-transform: none;
+      letter-spacing: 0;
     }
     #preview-frame {
       flex: 1;
@@ -190,51 +216,168 @@
       color: var(--gold);
       margin-bottom: 12px;
     }
+    .conceito-gallery {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 14px;
+      margin-bottom: 16px;
+      border-radius: 2px;
+    }
+    .conceito-gallery-title {
+      font-family: var(--serif);
+      font-size: 17px;
+      font-weight: 300;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+    .gallery-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .btn-sm {
+      padding: 7px 12px;
+      font-size: 9px;
+    }
+    .gallery-hint {
+      font-size: 10px;
+      color: var(--muted);
+      font-style: italic;
+      flex: 1;
+      min-width: 140px;
+    }
+    .bulk-drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 4px;
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      transition: border-color 0.2s, background 0.2s;
+      cursor: pointer;
+    }
+    .bulk-drop-zone:hover,
+    .bulk-drop-zone.drag-over {
+      border-color: var(--gold);
+      background: var(--gold-dim);
+      color: var(--text);
+    }
+    .bulk-drop-zone strong { color: var(--gold); font-weight: 400; }
     .img-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-top: 8px;
+    }
+    .img-grid.fb-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    @media (max-width: 520px) {
+      .img-grid.fb-grid { grid-template-columns: repeat(2, 1fr); }
     }
     .img-slot {
       border: 1px dashed var(--border);
-      padding: 8px;
+      padding: 6px;
       text-align: center;
       font-size: 9px;
       color: var(--muted);
-      cursor: pointer;
-      min-height: 72px;
+      min-height: 88px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      align-items: stretch;
       gap: 4px;
       overflow: hidden;
       position: relative;
+      background: var(--panel2);
+      border-radius: 3px;
+      transition: border-color 0.2s, opacity 0.2s, transform 0.15s;
+    }
+    .img-slot.draggable-slot { cursor: grab; }
+    .img-slot.draggable-slot:active { cursor: grabbing; }
+    .img-slot.dragging { opacity: 0.45; transform: scale(0.97); }
+    .img-slot.drag-over {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--gold-dim);
+    }
+    .img-slot-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .drag-handle {
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: -2px;
+      cursor: grab;
+      padding: 4px 6px;
+      user-select: none;
+      touch-action: none;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .slot-preview img {
+      pointer-events: none;
+      -webkit-user-drag: none;
+      user-select: none;
+    }
+    .slot-label {
+      font-size: 8px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--gold);
+      flex: 1;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .slot-preview {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 52px;
+      border-radius: 2px;
+      background: var(--bg);
     }
     .img-slot img {
       width: 100%;
-      height: 56px;
+      height: 52px;
       object-fit: cover;
       border-radius: 2px;
+      display: block;
+    }
+    .slot-empty {
+      opacity: 0.45;
+      font-size: 10px;
     }
     .img-slot input { display: none; }
     .img-slot.has-img { border-style: solid; border-color: var(--gold-dim); }
-    .img-slot .clear-img {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      background: rgba(0,0,0,0.6);
-      color: #fff;
-      border: none;
-      width: 18px;
-      height: 18px;
-      font-size: 10px;
-      cursor: pointer;
-      border-radius: 50%;
-      display: none;
+    .slot-actions {
+      display: flex;
+      gap: 4px;
+      justify-content: center;
     }
-    .img-slot.has-img .clear-img { display: block; }
+    .slot-btn {
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .slot-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .slot-btn.danger:hover { border-color: #a65; color: #c88; }
+    .fb-bulk-bar {
+      margin-bottom: 12px;
+    }
     .toast {
       position: fixed;
       bottom: 20px;
@@ -250,6 +393,87 @@
       pointer-events: none;
     }
     .toast.show { opacity: 1; }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      max-width: 520px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 4px;
+    }
+    .modal-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 300;
+      color: var(--gold);
+    }
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-close:hover { color: var(--text); }
+    .modal-body { padding: 18px 20px 22px; }
+    .modal-section {
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-section:last-child { border-bottom: none; margin-bottom: 0; }
+    .modal-section h3 {
+      font-size: 10px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 12px;
+    }
+    .modal-body .field input { font-size: 12px; }
+    .security-note {
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-top: 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 2px;
+    }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .deploy-status {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+    .deploy-status.ok { color: #8a9b80; }
+    .deploy-status.err { color: #c88; }
     @media (max-width: 900px) {
       main { grid-template-columns: 1fr; grid-template-rows: 45vh 1fr; }
       .editor { border-right: none; border-bottom: 1px solid var(--border); }
@@ -265,6 +489,9 @@
     <button class="btn" type="button" id="btn-load">Carregar</button>
     <button class="btn" type="button" id="btn-json-export">JSON</button>
     <button class="btn" type="button" id="btn-json-import">Importar JSON</button>
+    <button class="btn" type="button" id="btn-html-import">Importar HTML</button>
+    <button class="btn" type="button" id="btn-deploy-settings">GitHub / Netlify</button>
+    <button class="btn btn-primary" type="button" id="btn-publish" title="Enviar para GitHub e publicar na Netlify">Publicar</button>
     <button class="btn btn-primary" type="button" id="btn-export-html">Exportar HTML</button>
     <button class="btn btn-primary" type="button" id="btn-export-pdf">Exportar PDF</button>
   </div>
@@ -273,20 +500,95 @@
 <main>
   <aside class="editor" id="editor"></aside>
   <div class="preview-wrap">
-    <div class="preview-bar">Pré-visualização ao vivo</div>
+    <div class="preview-bar" id="preview-bar">
+      <span>Pré-visualização</span>
+      <label class="preview-auto-label">
+        <input type="checkbox" id="preview-auto" checked> Automática
+      </label>
+      <button type="button" class="btn btn-sm" id="btn-preview-refresh">Atualizar</button>
+    </div>
     <iframe id="preview-frame" title="Pré-visualização da proposta"></iframe>
   </div>
 </main>
 
 <div class="toast" id="toast"></div>
+
+<div class="modal-overlay" id="deploy-modal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-labelledby="deploy-modal-title">
+    <div class="modal-header">
+      <h2 id="deploy-modal-title">Publicar · GitHub & Netlify</h2>
+      <button type="button" class="modal-close" id="deploy-modal-close" aria-label="Fechar">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-section">
+        <h3>GitHub</h3>
+        <div class="field">
+          <label for="cfg-gh-token">Personal Access Token</label>
+          <input type="password" id="cfg-gh-token" placeholder="ghp_..." autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cfg-gh-owner">Utilizador ou organização</label>
+          <input type="text" id="cfg-gh-owner" placeholder="sirengenheiro">
+        </div>
+        <div class="field">
+          <label for="cfg-gh-repo">Repositório</label>
+          <input type="text" id="cfg-gh-repo" placeholder="proposta-builder">
+        </div>
+        <div class="field">
+          <label for="cfg-gh-branch">Branch</label>
+          <input type="text" id="cfg-gh-branch" value="main">
+        </div>
+        <div class="field">
+          <label for="cfg-gh-prefix">Pasta no repo (cada proposta = subpasta)</label>
+          <input type="text" id="cfg-gh-prefix" placeholder="propostas" value="propostas">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-sm" id="btn-test-github">Testar ligação</button>
+        </div>
+        <p class="deploy-status" id="gh-status"></p>
+        <p class="security-note">
+          O token fica apenas no teu browser (localStorage). Cria um token em GitHub → Developer settings com scope <strong>repo</strong>.
+        </p>
+      </div>
+      <div class="modal-section">
+        <h3>Netlify</h3>
+        <div class="field">
+          <label for="cfg-nf-url">URL do site (opcional)</label>
+          <input type="url" id="cfg-nf-url" placeholder="https://proposta-builder.netlify.app">
+        </div>
+        <div class="field">
+          <label for="cfg-nf-hook">Build Hook URL</label>
+          <input type="url" id="cfg-nf-hook" placeholder="https://api.netlify.com/build_hooks/...">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-sm" id="btn-test-netlify">Testar deploy</button>
+        </div>
+        <p class="deploy-status" id="nf-status"></p>
+        <p class="security-note">
+          Netlify → Site settings → Build & deploy → Build hooks. Liga o site ao mesmo repositório GitHub.
+        </p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btn-save-deploy">Guardar configuração</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="json-file-input" accept=".json" hidden>
+<input type="file" id="html-file-input" accept=".html,.htm" hidden>
 
 <script>
 const STORAGE_KEY = 'kaia-proposta-rascunho';
+const PREVIEW_AUTO_KEY = 'kaia-preview-auto';
 let propostaData = getDefaultPropostaData();
 let cssText = '';
-let currentLang = 'pt';
 let previewTimer = null;
+let editorBuilt = false;
+let editorEventsBound = false;
+let previewDirty = false;
+let lastPreviewFingerprint = '';
+let previewInProgress = false;
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -356,11 +658,87 @@ function collectFormData() {
   return propostaData;
 }
 
-function renderEditor() {
-  const d = propostaData;
-  const editor = document.getElementById('editor');
 
-  let html = `
+function getOpenSectionLabels() {
+  return [...document.querySelectorAll('#editor .section.open .section-head')].map((el) =>
+    el.textContent.trim()
+  );
+}
+
+function restoreOpenSections(labels) {
+  if (!labels?.length) return;
+  document.querySelectorAll('#editor .section').forEach((section) => {
+    const head = section.querySelector('.section-head');
+    if (head && labels.includes(head.textContent.trim())) section.classList.add('open');
+  });
+}
+
+function setFieldValue(id, value) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = value ?? '';
+}
+
+function applyPropostaToEditor() {
+  const d = propostaData;
+  setFieldValue('capa-cliente', d.capa.cliente);
+  setFieldValue('capa-subtitulo', d.capa.subtitulo);
+  setFieldValue('capa-data', d.capa.data);
+  setFieldValue('capa-lang', d.capa.langPrompt);
+
+  ['pt', 'en'].forEach((lang) => {
+    const c = d.conteudo[lang] || {};
+    setFieldValue(`${lang}-selecao-titulo`, c.selecaoTitulo);
+    setFieldValue(`${lang}-selecao-sub`, c.selecaoSubtitulo);
+    setFieldValue(`${lang}-selecao-conf`, c.selecaoConfirmacao);
+    setFieldValue(`${lang}-intro-label`, c.intro?.label);
+    setFieldValue(`${lang}-intro-titulo`, c.intro?.titulo);
+    setFieldValue(`${lang}-intro-textos`, c.intro?.textos);
+    setFieldValue(`${lang}-agrad`, c.agradecimentos);
+    setFieldValue(`${lang}-fb-tag`, c.flowerBar?.tag);
+    setFieldValue(`${lang}-fb-titulo`, c.flowerBar?.titulo);
+    setFieldValue(`${lang}-fb-sub`, c.flowerBar?.subtitulo);
+    setFieldValue(`${lang}-fb-texto`, c.flowerBar?.texto);
+    setFieldValue(`${lang}-fb-items`, c.flowerBar?.items);
+    setFieldValue(`${lang}-fb-fecho`, c.flowerBar?.fecho);
+    for (let i = 0; i < 3; i++) {
+      const co = c.conceitos?.[i] || {};
+      setFieldValue(`${lang}-c${i}-tag`, co.tag);
+      setFieldValue(`${lang}-c${i}-nome`, co.nome);
+      setFieldValue(`${lang}-c${i}-para`, co.para);
+      setFieldValue(`${lang}-c${i}-desc`, co.descricao);
+      setFieldValue(`${lang}-c${i}-coer`, co.coerencia);
+      setFieldValue(`${lang}-c${i}-p0`, co.pecas?.[0]);
+      setFieldValue(`${lang}-c${i}-p1`, co.pecas?.[1]);
+      setFieldValue(`${lang}-c${i}-p2`, co.pecas?.[2]);
+      setFieldValue(`${lang}-c${i}-p3`, co.pecas?.[3]);
+    }
+  });
+
+  initParagraphCounts();
+  for (let i = 0; i < 3; i++) {
+    const title = document.querySelector(`[data-conceito-gallery="${i}"] .conceito-gallery-title`);
+    if (title) title.textContent = getConceitoDisplayName(i);
+  }
+}
+
+function refreshImagesPanel() {
+  const conceitosEl = document.getElementById('panel-conceitos-images');
+  const fbEl = document.getElementById('panel-flowerbar-images');
+  if (conceitosEl) conceitosEl.innerHTML = conceitoImagesHtml();
+  if (fbEl) fbEl.innerHTML = flowerBarImagesHtml();
+  initImageGalleries();
+}
+
+function resetSortableGrids() {
+  document.querySelectorAll('.sortable-grid').forEach((g) => {
+    delete g.dataset.sortableBound;
+  });
+}
+
+function buildEditorShell() {
+  const d = propostaData;
+  return `
     <div class="section open">
       <div class="section-head" data-section>Capa</div>
       <div class="section-body">
@@ -384,36 +762,53 @@ function renderEditor() {
 
     <div class="section">
       <div class="section-head" data-section>Imagens — 3 conceitos × 4 fotos</div>
-      <div class="section-body">${conceitoImagesHtml()}</div>
+      <div class="section-body" id="panel-conceitos-images">${conceitoImagesHtml()}</div>
     </div>
 
     <div class="section">
       <div class="section-head" data-section>Imagens — Flower Bar (até 16)</div>
-      <div class="section-body">${flowerBarImagesHtml()}</div>
+      <div class="section-body" id="panel-flowerbar-images">${flowerBarImagesHtml()}</div>
     </div>
   `;
-
-  html = html.replace(/<div/g, '<div').replace(/<\/motion>/g, '</div>');
-  editor.innerHTML = html;
-  fixCapaIds();
-  initParagraphCounts();
-  bindEditorEvents();
-  updatePreview();
 }
+
+function loadPropostaData(data, opts = {}) {
+  const scrollEl = document.getElementById('editor');
+  const scrollTop = scrollEl?.scrollTop ?? 0;
+  const openSections = editorBuilt ? getOpenSectionLabels() : null;
+
+  propostaData = data;
+  previewDirty = true;
+  lastPreviewFingerprint = '';
+
+  if (!editorBuilt) {
+    document.getElementById('editor').innerHTML = buildEditorShell();
+    editorBuilt = true;
+    bindEditorEventsOnce();
+    initImageGalleries();
+  } else {
+    applyPropostaToEditor();
+    if (opts.refreshImages !== false) refreshImagesPanel();
+    restoreOpenSections(openSections);
+    if (scrollEl) scrollEl.scrollTop = scrollTop;
+  }
+
+  if (opts.preview !== false) {
+    if (opts.previewNow) updatePreview(true);
+    else schedulePreview(opts.previewDelay);
+  }
+}
+
+function renderEditor(opts = {}) {
+  loadPropostaData(propostaData, { previewNow: !opts.skipPreview, ...opts });
+}
+
 
 function initParagraphCounts() {
   document.querySelectorAll('[id$="-intro-textos"], [id$="-agrad"]').forEach((el) => {
     const countEl = document.getElementById('count-' + el.id);
     if (countEl) countEl.textContent = countParagraphs(el.value) + ' parágrafo(s)';
   });
-}
-
-function fixCapaIds() {
-  const d = propostaData.capa;
-  document.getElementById('capa-cliente').value = d.cliente || '';
-  document.getElementById('capa-subtitulo').value = d.subtitulo || '';
-  document.getElementById('capa-data').value = d.data || '';
-  document.getElementById('capa-lang').value = d.langPrompt || '';
 }
 
 function buildField(id, label, value, opts = {}) {
@@ -479,57 +874,446 @@ function langPanelHtml(lang, c) {
   </div>`;
 }
 
+function getPecaLabels(conceitoIdx) {
+  const defaults = ['Pérgula', 'Passagem', 'Welcome', 'Seating'];
+  const fromData = propostaData.conteudo?.pt?.conceitos?.[conceitoIdx]?.pecas;
+  if (fromData?.length) {
+    for (let p = 0; p < 4; p++) defaults[p] = fromData[p] || defaults[p];
+  }
+  for (let p = 0; p < 4; p++) {
+    const el = document.getElementById(`pt-c${conceitoIdx}-p${p}`);
+    if (el?.value.trim()) defaults[p] = el.value.trim();
+  }
+  return defaults;
+}
+
+function getConceitoDisplayName(ci) {
+  const nome = propostaData.conteudo?.pt?.conceitos?.[ci]?.nome;
+  return nome ? `Conceito ${ci + 1} — ${nome}` : `Conceito ${ci + 1}`;
+}
+
+function ensureConceitoImages(ci) {
+  if (!propostaData.imagens.conceitos[ci]) propostaData.imagens.conceitos[ci] = [];
+  while (propostaData.imagens.conceitos[ci].length < 4) {
+    propostaData.imagens.conceitos[ci].push('');
+  }
+}
+
 function conceitoImagesHtml() {
   let h = '';
-  const labels = ['Pérgula', 'Passagem', 'Welcome', 'Seating'];
-  for (let c = 0; c < 3; c++) {
-    h += `<p style="font-size:10px;letter-spacing:2px;color:var(--gold);margin:12px 0 8px">Conceito ${c + 1}</p><div class="img-grid">`;
-    for (let p = 0; p < 4; p++) {
-      const src = (propostaData.imagens.conceitos[c] || [])[p] || '';
-      h += imageSlotHtml(`img-c${c}-p${p}`, labels[p], src);
-    }
-    h += '</div>';
-  }
+  for (let c = 0; c < 3; c++) h += conceitoGalleryHtml(c);
   return h;
+}
+
+function conceitoGalleryHtml(ci) {
+  ensureConceitoImages(ci);
+  const labels = getPecaLabels(ci);
+  const imgs = propostaData.imagens.conceitos[ci];
+  let slots = '';
+  for (let p = 0; p < 4; p++) {
+    slots += imageSlotHtml(`img-c${ci}-p${p}`, labels[p], imgs[p] || '', {
+      sortable: true,
+      conceito: ci,
+      index: p,
+    });
+  }
+  return `<div class="conceito-gallery" data-conceito-gallery="${ci}">
+    <p class="conceito-gallery-title">${escapeHtml(getConceitoDisplayName(ci))}</p>
+    <div class="gallery-toolbar">
+      <button type="button" class="btn btn-sm" data-bulk-pick="${ci}">Carregar 4 fotos</button>
+      <input type="file" accept="image/*" multiple id="bulk-input-c${ci}" hidden>
+      <span class="gallery-hint">Arrasta ficheiros para a zona abaixo · reordena pelos slots</span>
+    </div>
+    <div class="bulk-drop-zone" data-bulk-drop="c${ci}" tabindex="0">
+      <strong>Arrasta até 4 imagens</strong> ou clica para escolher — preenchem os slots por ordem
+    </div>
+    <div class="img-grid sortable-grid" data-sortable-conceito="${ci}">${slots}</div>
+  </div>`;
 }
 
 function flowerBarImagesHtml() {
-  let h = '<div class="img-grid">';
   const count = Math.max(12, (propostaData.imagens.flowerBar || []).length);
+  let slots = '';
   for (let i = 0; i < count; i++) {
-    h += imageSlotHtml(`img-fb-${i}`, `FB ${i + 1}`, propostaData.imagens.flowerBar[i] || '');
+    slots += imageSlotHtml(`img-fb-${i}`, `FB ${i + 1}`, propostaData.imagens.flowerBar[i] || '', {
+      sortable: true,
+      fb: true,
+      index: i,
+    });
   }
-  h += '</div><button type="button" class="btn" id="btn-add-fb" style="margin-top:10px">+ Adicionar slot FB</button>';
-  return h;
+  return `<div class="fb-bulk-bar">
+      <div class="gallery-toolbar">
+        <button type="button" class="btn btn-sm" id="btn-fb-bulk-pick">Carregar várias fotos</button>
+        <input type="file" accept="image/*" multiple id="bulk-input-fb" hidden>
+        <span class="gallery-hint">Preenche slots vazios por ordem · podes reordenar arrastando</span>
+      </div>
+      <div class="bulk-drop-zone" data-bulk-drop="fb" tabindex="0">
+        <strong>Arrasta imagens do Flower Bar</strong> — entram nos slots por ordem
+      </div>
+    </div>
+    <div class="img-grid fb-grid sortable-grid" data-sortable-fb="1">${slots}</div>
+    <button type="button" class="btn" id="btn-add-fb" style="margin-top:10px">+ Adicionar slot</button>`;
 }
 
-function imageSlotHtml(id, label, src) {
+function imageSlotHtml(id, label, src, opts = {}) {
   const has = src ? 'has-img' : '';
+  const sortable = opts.sortable ? ' draggable-slot' : '';
+  const dragAttr = opts.sortable
+    ? ` draggable="true" data-drag-idx="${opts.index}"${opts.conceito !== undefined ? ` data-drag-conceito="${opts.conceito}"` : ''}${opts.fb ? ' data-drag-fb="1"' : ''}`
+    : '';
   const preview = src
     ? `<img src="${src}" alt="">`
-    : '<span style="opacity:0.5;font-size:11px">+ foto</span>';
-  return `<label class="img-slot ${has}" data-slot="${id}">
+    : '<span class="slot-empty">vazio</span>';
+  return `<div class="img-slot ${has}${sortable}" data-slot="${id}"${dragAttr}>
+    <div class="img-slot-top">
+      ${opts.sortable ? '<span class="drag-handle" title="Arrastar para reordenar" role="button" tabindex="0">⋮⋮</span>' : ''}
+      <span class="slot-label">${escapeHtml(label)}</span>
+    </div>
+    <div class="slot-preview">${preview}</div>
+    <div class="slot-actions">
+      <button type="button" class="slot-btn" data-pick="${id}">Trocar</button>
+      <button type="button" class="slot-btn danger" data-clear="${id}">Limpar</button>
+    </div>
     <input type="file" accept="image/*" id="${id}-file">
-    <span>${label}</span>${preview}
-    <button type="button" class="clear-img" data-clear="${id}">×</button>
-  </label>`;
+  </div>`;
 }
 
-function bindEditorEvents() {
-  document.querySelectorAll('[data-section]').forEach((head) => {
-    head.addEventListener('click', () => head.parentElement.classList.toggle('open'));
-  });
+async function readFilesAsDataUrls(fileList) {
+  const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+  const urls = [];
+  for (const file of files) {
+    urls.push(await readFileAsDataUrl(file));
+  }
+  return urls;
+}
 
-  document.querySelectorAll('.lang-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.lang-tab').forEach((t) => t.classList.remove('active'));
-      document.querySelectorAll('.lang-panel').forEach((p) => p.classList.remove('active'));
-      tab.classList.add('active');
-      document.querySelector(`[data-lang-panel="${tab.dataset.lang}"]`).classList.add('active');
+async function applyBulkToConceito(ci, fileList) {
+  ensureConceitoImages(ci);
+  const urls = await readFilesAsDataUrls(fileList);
+  const toApply = urls.slice(0, 4);
+  for (let i = 0; i < toApply.length; i++) {
+    propostaData.imagens.conceitos[ci][i] = toApply[i];
+  }
+  refreshConceitoGallery(ci);
+  showToast(`${toApply.length} foto(s) no Conceito ${ci + 1}`);
+  schedulePreview();
+}
+
+async function applyBulkToFlowerBar(fileList) {
+  const urls = await readFilesAsDataUrls(fileList);
+  if (!urls.length) return;
+  let slot = 0;
+  for (let i = 0; i < propostaData.imagens.flowerBar.length && slot < urls.length; i++) {
+    if (!propostaData.imagens.flowerBar[i]) {
+      propostaData.imagens.flowerBar[i] = urls[slot++];
+    }
+  }
+  while (slot < urls.length) {
+    propostaData.imagens.flowerBar.push(urls[slot++]);
+  }
+  refreshFlowerBarGallery();
+  showToast(`${urls.length} foto(s) no Flower Bar`);
+  schedulePreview();
+}
+
+function refreshConceitoGallery(ci) {
+  const wrap = document.querySelector(`[data-conceito-gallery="${ci}"]`);
+  if (!wrap) return;
+  const grid = wrap.querySelector('.sortable-grid');
+  if (grid) {
+    const labels = getPecaLabels(ci);
+    ensureConceitoImages(ci);
+    let html = '';
+    for (let p = 0; p < 4; p++) {
+      html += imageSlotHtml(`img-c${ci}-p${p}`, labels[p], propostaData.imagens.conceitos[ci][p] || '', {
+        sortable: true,
+        conceito: ci,
+        index: p,
+      });
+    }
+    grid.innerHTML = html;
+    delete grid.dataset.sortableBound;
+    initSortableGrid(grid, { conceito: ci });
+  }
+  const title = wrap.querySelector('.conceito-gallery-title');
+  if (title) title.textContent = getConceitoDisplayName(ci);
+}
+
+function refreshFlowerBarGallery() {
+  const grid = document.querySelector('[data-sortable-fb]');
+  if (!grid) {
+    refreshImagesPanel();
+    return;
+  }
+  const count = propostaData.imagens.flowerBar.length;
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    html += imageSlotHtml(`img-fb-${i}`, `FB ${i + 1}`, propostaData.imagens.flowerBar[i] || '', {
+      sortable: true,
+      fb: true,
+      index: i,
+    });
+  }
+  grid.innerHTML = html;
+  delete grid.dataset.sortableBound;
+  initSortableGrid(grid, { fb: true });
+}
+
+function swapInArray(arr, from, to) {
+  if (from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return;
+  const item = arr[from];
+  arr.splice(from, 1);
+  arr.splice(to, 0, item);
+}
+
+function applySlotReorder(opts, fromIdx, toIdx) {
+  if (fromIdx === toIdx || Number.isNaN(fromIdx) || Number.isNaN(toIdx)) return;
+
+  if (opts.conceito !== undefined) {
+    ensureConceitoImages(opts.conceito);
+    swapInArray(propostaData.imagens.conceitos[opts.conceito], fromIdx, toIdx);
+    refreshConceitoGallery(opts.conceito);
+  } else if (opts.fb) {
+    swapInArray(propostaData.imagens.flowerBar, fromIdx, toIdx);
+    refreshFlowerBarGallery();
+  }
+  schedulePreview(600);
+}
+
+function getSlotIndex(slot) {
+  return parseInt(slot.getAttribute('data-drag-idx'), 10);
+}
+
+function initSortableGrid(grid, opts) {
+  if (grid.dataset.sortableBound === '1') return;
+  grid.dataset.sortableBound = '1';
+
+  const getSlots = () => [...grid.querySelectorAll('.img-slot[data-drag-idx]')];
+
+  function clearDragState() {
+    getSlots().forEach((s) => {
+      s.classList.remove('dragging', 'drag-over');
+    });
+  }
+
+  function highlightSlotAt(x, y) {
+    getSlots().forEach((s) => s.classList.remove('drag-over'));
+    const el = document.elementFromPoint(x, y);
+    const over = el?.closest('.img-slot[data-drag-idx]');
+    if (over && grid.contains(over)) over.classList.add('drag-over');
+  }
+
+  grid.querySelectorAll('.drag-handle').forEach((handle) => {
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const slot = handle.closest('.img-slot[data-drag-idx]');
+      if (!slot) return;
+
+      const fromIdx = getSlotIndex(slot);
+      slot.classList.add('dragging');
+      handle.setPointerCapture(e.pointerId);
+
+      const onMove = (ev) => {
+        ev.preventDefault();
+        highlightSlotAt(ev.clientX, ev.clientY);
+      };
+
+      const onUp = (ev) => {
+        try {
+          handle.releasePointerCapture(e.pointerId);
+        } catch {
+          /* já libertado */
+        }
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        const target = el?.closest('.img-slot[data-drag-idx]');
+        clearDragState();
+        document.removeEventListener('pointermove', onMove);
+        document.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointercancel', onUp);
+
+        if (!target || !grid.contains(target)) return;
+        applySlotReorder(opts, fromIdx, getSlotIndex(target));
+      };
+
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+      document.addEventListener('pointercancel', onUp);
+      e.preventDefault();
     });
   });
 
-  document.getElementById('editor').addEventListener('input', (e) => {
+  getSlots().forEach((slot) => {
+    slot.draggable = true;
+
+    slot.addEventListener('dragstart', (e) => {
+      if (e.target.closest('button, input, .slot-btn')) {
+        e.preventDefault();
+        return;
+      }
+      const idx = getSlotIndex(slot);
+      e.dataTransfer.setData('application/x-kaia-slot', String(idx));
+      e.dataTransfer.setData('text/plain', String(idx));
+      e.dataTransfer.effectAllowed = 'move';
+      slot.classList.add('dragging');
+    });
+
+    slot.addEventListener('dragend', () => {
+      clearDragState();
+    });
+
+    slot.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      slot.classList.add('drag-over');
+    });
+
+    slot.addEventListener('dragleave', (e) => {
+      if (!slot.contains(e.relatedTarget)) slot.classList.remove('drag-over');
+    });
+
+    slot.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      clearDragState();
+      const from = parseInt(
+        e.dataTransfer.getData('application/x-kaia-slot') ||
+          e.dataTransfer.getData('text/plain'),
+        10
+      );
+      const to = getSlotIndex(slot);
+      applySlotReorder(opts, from, to);
+    });
+  });
+}
+
+function initBulkDropZone(zone) {
+  const key = zone.dataset.bulkDrop;
+
+  zone.addEventListener('click', () => {
+    if (key.startsWith('c')) {
+      document.getElementById(`bulk-input-${key}`)?.click();
+    } else if (key === 'fb') {
+      document.getElementById('bulk-input-fb')?.click();
+    }
+  });
+
+  zone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    zone.classList.add('drag-over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    if (!e.dataTransfer.files?.length) return;
+    if (key.startsWith('c')) {
+      await applyBulkToConceito(+key.slice(1), e.dataTransfer.files);
+    } else if (key === 'fb') {
+      await applyBulkToFlowerBar(e.dataTransfer.files);
+    }
+  });
+}
+
+function initImageGalleries() {
+  document.querySelectorAll('[data-bulk-pick]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById(`bulk-input-c${btn.dataset.bulkPick}`)?.click();
+    });
+  });
+
+  document.getElementById('btn-fb-bulk-pick')?.addEventListener('click', () => {
+    document.getElementById('bulk-input-fb')?.click();
+  });
+
+  document.querySelectorAll('[id^="bulk-input-c"]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      if (!input.files?.length) return;
+      const ci = +input.id.replace('bulk-input-c', '');
+      await applyBulkToConceito(ci, input.files);
+      input.value = '';
+    });
+  });
+
+  document.getElementById('bulk-input-fb')?.addEventListener('change', async (e) => {
+    if (!e.target.files?.length) return;
+    await applyBulkToFlowerBar(e.target.files);
+    e.target.value = '';
+  });
+
+  document.querySelectorAll('.bulk-drop-zone').forEach(initBulkDropZone);
+
+  resetSortableGrids();
+  document.querySelectorAll('[data-sortable-conceito]').forEach((grid) => {
+    initSortableGrid(grid, { conceito: +grid.dataset.sortableConceito });
+  });
+
+  const fbGrid = document.querySelector('[data-sortable-fb]');
+  if (fbGrid) initSortableGrid(fbGrid, { fb: true });
+}
+
+function isAutoPreviewOn() {
+  return document.getElementById('preview-auto')?.checked !== false;
+}
+
+function markPreviewStale() {
+  previewDirty = true;
+  document.getElementById('preview-bar')?.classList.add('is-stale');
+}
+
+function getPreviewFingerprint(data) {
+  return JSON.stringify({
+    capa: data.capa,
+    conteudo: data.conteudo,
+    imgMeta: {
+      conceitos: (data.imagens?.conceitos || []).map((row) =>
+        (row || []).map((u) => (u ? u.length : 0))
+      ),
+      flowerBar: (data.imagens?.flowerBar || []).map((u) => (u ? u.length : 0)),
+    },
+  });
+}
+
+function bindEditorEventsOnce() {
+  if (editorEventsBound) return;
+  editorEventsBound = true;
+
+  const editor = document.getElementById('editor');
+
+  editor.addEventListener('click', (e) => {
+    const sectionHead = e.target.closest('[data-section]');
+    if (sectionHead) {
+      sectionHead.parentElement.classList.toggle('open');
+      return;
+    }
+
+    const tab = e.target.closest('.lang-tab');
+    if (tab) {
+      document.querySelectorAll('.lang-tab').forEach((t) => t.classList.remove('active'));
+      document.querySelectorAll('.lang-panel').forEach((p) => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelector(`[data-lang-panel="${tab.dataset.lang}"]`)?.classList.add('active');
+      return;
+    }
+
+    if (e.target.dataset.pick) {
+      e.preventDefault();
+      document.getElementById(`${e.target.dataset.pick}-file`)?.click();
+    }
+    if (e.target.dataset.clear) {
+      e.preventDefault();
+      setImageSlot(e.target.dataset.clear, '');
+      schedulePreview(600);
+    }
+    if (e.target.id === 'btn-add-fb') {
+      collectFormData();
+      propostaData.imagens.flowerBar.push('');
+      refreshImagesPanel();
+      schedulePreview(600);
+    }
+  });
+
+  editor.addEventListener('input', (e) => {
     if (e.target.id?.includes('intro-textos') || e.target.id?.includes('-agrad')) {
       const countEl = document.getElementById('count-' + e.target.id);
       if (countEl) countEl.textContent = countParagraphs(e.target.value) + ' parágrafo(s)';
@@ -537,26 +1321,27 @@ function bindEditorEvents() {
     schedulePreview();
   });
 
-  document.getElementById('editor').addEventListener('change', async (e) => {
-    if (e.target.type === 'file' && e.target.files[0]) {
+  editor.addEventListener('change', async (e) => {
+    if (e.target.type === 'file' && e.target.files?.[0] && e.target.id?.endsWith('-file')) {
       const url = await readFileAsDataUrl(e.target.files[0]);
       const slotId = e.target.id.replace('-file', '');
       setImageSlot(slotId, url);
-      schedulePreview();
+      e.target.value = '';
+      schedulePreview(600);
+    }
+    if (e.target.id?.match(/^pt-c\d-p\d$/)) {
+      const m = e.target.id.match(/^pt-c(\d)-p(\d)$/);
+      if (m) {
+        const label = document.querySelector(`[data-slot="img-c${m[1]}-p${m[2]}"] .slot-label`);
+        if (label) label.textContent = e.target.value.trim() || label.textContent;
+      }
     }
   });
+}
 
-  document.getElementById('editor').addEventListener('click', (e) => {
-    if (e.target.dataset.clear) {
-      setImageSlot(e.target.dataset.clear, '');
-      schedulePreview();
-    }
-    if (e.target.id === 'btn-add-fb') {
-      propostaData.imagens.flowerBar.push('');
-      renderEditor();
-    }
-  });
-
+function bindToolbarOnce() {
+  if (bindToolbarOnce.done) return;
+  bindToolbarOnce.done = true;
   document.getElementById('btn-save').onclick = saveDraft;
   document.getElementById('btn-load').onclick = loadDraft;
   document.getElementById('btn-export-html').onclick = exportHtml;
@@ -564,6 +1349,21 @@ function bindEditorEvents() {
   document.getElementById('btn-json-export').onclick = exportJson;
   document.getElementById('btn-json-import').onclick = () => document.getElementById('json-file-input').click();
   document.getElementById('json-file-input').onchange = importJson;
+  document.getElementById('btn-html-import').onclick = () => document.getElementById('html-file-input').click();
+  document.getElementById('html-file-input').onchange = importHtml;
+}
+
+function initPreviewControls() {
+  const auto = document.getElementById('preview-auto');
+  const saved = localStorage.getItem(PREVIEW_AUTO_KEY);
+  if (saved !== null) auto.checked = saved === '1';
+
+  auto?.addEventListener('change', () => {
+    localStorage.setItem(PREVIEW_AUTO_KEY, auto.checked ? '1' : '0');
+    if (auto.checked && previewDirty) updatePreview(true);
+  });
+
+  document.getElementById('btn-preview-refresh')?.addEventListener('click', () => updatePreview(true));
 }
 
 function setImageSlot(slotId, url) {
@@ -571,39 +1371,67 @@ function setImageSlot(slotId, url) {
   if (m) {
     const ci = +m[1];
     const pi = +m[2];
-    if (!propostaData.imagens.conceitos[ci]) propostaData.imagens.conceitos[ci] = [];
+    ensureConceitoImages(ci);
     propostaData.imagens.conceitos[ci][pi] = url;
+    updateSlotUI(slotId, url);
+    return;
   }
   const fb = slotId.match(/^img-fb-(\d+)$/);
   if (fb) {
-    const i = +fb[1];
-    propostaData.imagens.flowerBar[i] = url;
-  }
-  const label = document.querySelector(`[data-slot="${slotId}"]`);
-  if (label) {
-    label.classList.toggle('has-img', !!url);
-    const span = label.querySelector('span');
-    const existing = label.querySelector('img');
-    if (existing) existing.remove();
-    if (url) {
-      const img = document.createElement('img');
-      img.src = url;
-      label.appendChild(img);
-    }
+    propostaData.imagens.flowerBar[+fb[1]] = url;
+    updateSlotUI(slotId, url);
   }
 }
 
-function schedulePreview() {
+function updateSlotUI(slotId, url) {
+  const slot = document.querySelector(`[data-slot="${slotId}"]`);
+  if (!slot) return;
+  slot.classList.toggle('has-img', !!url);
+  const preview = slot.querySelector('.slot-preview');
+  if (!preview) return;
+  preview.innerHTML = url
+    ? `<img src="${url}" alt="">`
+    : '<span class="slot-empty">vazio</span>';
+}
+
+function schedulePreview(delayMs) {
+  markPreviewStale();
+  if (!isAutoPreviewOn()) return;
   clearTimeout(previewTimer);
-  previewTimer = setTimeout(updatePreview, 400);
+  const delay = typeof delayMs === 'number' ? delayMs : 1400;
+  previewTimer = setTimeout(() => updatePreview(), delay);
 }
 
-function updatePreview() {
-  if (!cssText) return;
+function updatePreview(force) {
+  if (!cssText || previewInProgress) return;
   collectFormData();
+  const fingerprint = getPreviewFingerprint(propostaData);
+  if (!force && fingerprint === lastPreviewFingerprint) {
+    document.getElementById('preview-bar')?.classList.remove('is-stale');
+    return;
+  }
+
+  previewInProgress = true;
   const html = buildPropostaHtml(propostaData, cssText);
   const frame = document.getElementById('preview-frame');
-  frame.srcdoc = html;
+
+  try {
+    const doc = frame.contentDocument;
+    if (doc?.open && !force) {
+      doc.open();
+      doc.write(html);
+      doc.close();
+    } else {
+      frame.srcdoc = html;
+    }
+  } catch {
+    frame.srcdoc = html;
+  }
+
+  lastPreviewFingerprint = fingerprint;
+  previewDirty = false;
+  document.getElementById('preview-bar')?.classList.remove('is-stale');
+  previewInProgress = false;
 }
 
 function saveDraft() {
@@ -622,8 +1450,7 @@ function loadDraft() {
     showToast('Nenhum rascunho encontrado');
     return;
   }
-  propostaData = JSON.parse(raw);
-  renderEditor();
+  loadPropostaData(JSON.parse(raw), { previewNow: true });
   showToast('Rascunho carregado');
 }
 
@@ -706,9 +1533,33 @@ function importJson(e) {
   if (!file) return;
   const r = new FileReader();
   r.onload = () => {
-    propostaData = JSON.parse(r.result);
-    renderEditor();
-    showToast('JSON importado');
+    try {
+      loadPropostaData(JSON.parse(r.result), { previewNow: true });
+      showToast('JSON importado');
+    } catch (err) {
+      showToast('JSON inválido');
+      console.error(err);
+    }
+  };
+  r.readAsText(file);
+  e.target.value = '';
+}
+
+function importHtml(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      loadPropostaData(importPropostaFromHtml(r.result), { previewNow: true });
+      const nImg =
+        (propostaData.imagens.conceitos || []).flat().filter(Boolean).length +
+        (propostaData.imagens.flowerBar || []).filter(Boolean).length;
+      showToast(`HTML importado · ${nImg} imagem(ns)`);
+    } catch (err) {
+      showToast(err.message || 'Erro ao importar HTML');
+      console.error(err);
+    }
   };
   r.readAsText(file);
   e.target.value = '';
@@ -723,10 +1574,151 @@ function downloadFile(name, content, mime) {
   URL.revokeObjectURL(a.href);
 }
 
+let deploySettings = loadDeploySettings();
+
+function readDeployForm() {
+  return {
+    github: {
+      token: document.getElementById('cfg-gh-token').value.trim(),
+      owner: document.getElementById('cfg-gh-owner').value.trim(),
+      repo: document.getElementById('cfg-gh-repo').value.trim(),
+      branch: document.getElementById('cfg-gh-branch').value.trim() || 'main',
+      pathPrefix: document.getElementById('cfg-gh-prefix').value.trim() || 'propostas',
+    },
+    netlify: {
+      siteUrl: document.getElementById('cfg-nf-url').value.trim(),
+      buildHookUrl: document.getElementById('cfg-nf-hook').value.trim(),
+    },
+  };
+}
+
+function fillDeployForm(settings) {
+  document.getElementById('cfg-gh-token').value = settings.github.token || '';
+  document.getElementById('cfg-gh-owner').value = settings.github.owner || '';
+  document.getElementById('cfg-gh-repo').value = settings.github.repo || '';
+  document.getElementById('cfg-gh-branch').value = settings.github.branch || 'main';
+  document.getElementById('cfg-gh-prefix').value = settings.github.pathPrefix || 'propostas';
+  document.getElementById('cfg-nf-url').value = settings.netlify.siteUrl || '';
+  document.getElementById('cfg-nf-hook').value = settings.netlify.buildHookUrl || '';
+}
+
+function openDeployModal() {
+  fillDeployForm(deploySettings);
+  document.getElementById('deploy-modal').classList.add('open');
+  document.getElementById('deploy-modal').setAttribute('aria-hidden', 'false');
+}
+
+function closeDeployModal() {
+  document.getElementById('deploy-modal').classList.remove('open');
+  document.getElementById('deploy-modal').setAttribute('aria-hidden', 'true');
+}
+
+function setDeployStatus(id, text, ok) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'deploy-status' + (ok === true ? ' ok' : ok === false ? ' err' : '');
+}
+
+async function publishProposal() {
+  collectFormData();
+  deploySettings = readDeployForm();
+  saveDeploySettings(deploySettings);
+
+  if (!isDeployConfigured(deploySettings)) {
+    showToast('Configura GitHub primeiro');
+    openDeployModal();
+    return;
+  }
+
+  const cliente = propostaData.capa.cliente || 'proposta';
+  const html = buildPropostaHtml(propostaData, cssText);
+  const json = JSON.stringify(propostaData, null, 2);
+
+  const btn = document.getElementById('btn-publish');
+  btn.disabled = true;
+  showToast('A publicar…');
+
+  try {
+    const paths = await publishToGitHub(deploySettings, cliente, html, json);
+
+    if (isNetlifyConfigured(deploySettings)) {
+      await triggerNetlifyBuild(deploySettings);
+    }
+
+    const publicUrl = getNetlifyProposalUrl(deploySettings, paths);
+    let msg = `Publicado em GitHub: ${paths.htmlPath}`;
+    if (publicUrl) {
+      msg += ` · ${publicUrl}`;
+      try {
+        await navigator.clipboard.writeText(publicUrl);
+        msg += ' (link copiado)';
+      } catch {
+        /* clipboard optional */
+      }
+    } else if (isNetlifyConfigured(deploySettings)) {
+      msg += ' · Deploy Netlify iniciado';
+    }
+
+    showToast(msg);
+    setDeployStatus('gh-status', `Último push: ${paths.htmlPath}`, true);
+  } catch (err) {
+    showToast(err.message || 'Erro ao publicar');
+    setDeployStatus('gh-status', err.message, false);
+    console.error(err);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function initDeployUI() {
+  fillDeployForm(deploySettings);
+
+  document.getElementById('btn-deploy-settings').onclick = openDeployModal;
+  document.getElementById('btn-publish').onclick = publishProposal;
+  document.getElementById('deploy-modal-close').onclick = closeDeployModal;
+  document.getElementById('deploy-modal').onclick = (e) => {
+    if (e.target.id === 'deploy-modal') closeDeployModal();
+  };
+
+  document.getElementById('btn-save-deploy').onclick = () => {
+    deploySettings = readDeployForm();
+    saveDeploySettings(deploySettings);
+    showToast('Configuração guardada');
+    closeDeployModal();
+  };
+
+  document.getElementById('btn-test-github').onclick = async () => {
+    const s = readDeployForm();
+    setDeployStatus('gh-status', 'A testar…');
+    try {
+      const r = await testGitHubConnection(s);
+      setDeployStatus('gh-status', `OK · ${r.fullName} (branch ${r.defaultBranch})`, true);
+    } catch (err) {
+      setDeployStatus('gh-status', err.message, false);
+    }
+  };
+
+  document.getElementById('btn-test-netlify').onclick = async () => {
+    const s = readDeployForm();
+    setDeployStatus('nf-status', 'A disparar build…');
+    try {
+      await triggerNetlifyBuild(s);
+      setDeployStatus('nf-status', 'Pedido enviado — verifica o painel Netlify em ~1 min', true);
+    } catch (err) {
+      setDeployStatus('nf-status', err.message, false);
+    }
+  };
+}
+
 async function init() {
   const res = await fetch('proposta-styles.css');
   cssText = await res.text();
-  renderEditor();
+  deploySettings = loadDeploySettings();
+  initDeployUI();
+  initPreviewControls();
+  bindToolbarOnce();
+  renderEditor({ previewNow: true });
 }
 
 init();
