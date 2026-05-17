@@ -4,9 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>KAIA — Criador de Propostas</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400;0,500;0,600;1,400&family=Cormorant+Garamond:wght@300;400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="proposta-template.js"></script>
+  <script src="proposta-markdown.js"></script>
   <script src="deploy-config.js"></script>
   <style>
     :root {
@@ -109,6 +110,67 @@
     }
     .preview-auto-label input { accent-color: var(--gold); }
     .preview-bar .btn-sm { padding: 5px 10px; font-size: 8px; }
+    .edit-mode-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .edit-mode-label {
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .edit-mode-btn {
+      padding: 7px 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .edit-mode-btn:hover { border-color: var(--gold); color: var(--text); }
+    .edit-mode-btn.active {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+    .lang-fields-wrap.hidden,
+    .lang-markdown-wrap.hidden { display: none; }
+    .markdown-source {
+      width: 100%;
+      min-height: 520px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      resize: vertical;
+      border-radius: 2px;
+      tab-size: 2;
+    }
+    .markdown-source:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .markdown-hint code {
+      font-size: 10px;
+      color: var(--gold);
+      background: var(--panel2);
+      padding: 1px 4px;
+      border-radius: 2px;
+    }
     .preview-bar.is-stale > span::after {
       content: ' · alterações por sincronizar';
       color: var(--gold);
@@ -151,6 +213,175 @@
       color: var(--muted);
       margin-bottom: 6px;
     }
+    .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+    }
+    .field select:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .tema-picker { margin-bottom: 14px; }
+    .tema-picker > label {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .tema-swatches {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+      gap: 8px;
+    }
+    .tema-swatch {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .tema-swatch:hover { border-color: var(--gold); }
+    .tema-swatch.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px var(--gold-dim);
+    }
+    .tema-swatch-colors {
+      display: flex;
+      height: 22px;
+      border-radius: 2px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .tema-swatch-colors i {
+      flex: 1;
+      display: block;
+    }
+    .tema-swatch-label {
+      font-size: 8px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .tema-swatch.active .tema-swatch-label { color: var(--gold); }
+    .tema-select-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .tema-swatch.tema-swatch-custom .tema-swatch-colors {
+      background: linear-gradient(135deg, var(--gold) 0%, var(--panel) 50%, var(--border) 100%);
+    }
+    .tema-swatch.tema-swatch-custom .tema-swatch-colors i { opacity: 0; }
+    .tema-custom-panel {
+      margin-top: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+    }
+    .tema-custom-panel.hidden { display: none; }
+    .tema-custom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px 14px;
+      margin: 12px 0;
+    }
+    .tema-custom-field label {
+      display: block;
+      font-size: 8px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .tema-custom-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tema-custom-input-row input[type="color"] {
+      width: 36px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+    }
+    .tema-custom-input-row input[type="text"] {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: monospace;
+      font-size: 11px;
+    }
+    .tema-custom-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .tipografia-picker { margin-bottom: 14px; }
+    .tipografia-picker > label {
+      display: block;
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .tipografia-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .tipografia-btn {
+      padding: 14px 12px;
+      border: 1px solid var(--border);
+      background: var(--panel2);
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      line-height: 1.2;
+    }
+    .tipografia-btn:hover { border-color: var(--gold); }
+    .tipografia-btn.active {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 1px var(--gold-dim);
+    }
+    .tipografia-btn-name {
+      display: block;
+      font-size: 18px;
+      font-weight: 300;
+      margin-bottom: 6px;
+    }
+    .tipografia-btn-desc {
+      display: block;
+      font-family: var(--sans);
+      font-size: 8px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .tipografia-btn.active .tipografia-btn-desc { color: var(--gold); }
     .field input, .field textarea {
       width: 100%;
       padding: 10px 12px;
@@ -359,6 +590,7 @@
     .img-slot.has-img { border-style: solid; border-color: var(--gold-dim); }
     .slot-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 4px;
       justify-content: center;
     }
@@ -375,6 +607,7 @@
     }
     .slot-btn:hover { border-color: var(--gold); color: var(--gold); }
     .slot-btn.danger:hover { border-color: #a65; color: #c88; }
+    .slot-btn.remove-slot { font-size: 7px; letter-spacing: 1px; }
     .fb-bulk-bar {
       margin-bottom: 12px;
     }
@@ -589,6 +822,7 @@ let editorEventsBound = false;
 let previewDirty = false;
 let lastPreviewFingerprint = '';
 let previewInProgress = false;
+let textEditModes = loadTextEditModes();
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -613,48 +847,20 @@ function readFileAsDataUrl(file) {
 function collectFormData() {
   const capa = {
     cliente: document.getElementById('capa-cliente').value.trim(),
+    clienteTamanho: document.getElementById('capa-cliente-tamanho')?.value || 'auto',
     subtitulo: document.getElementById('capa-subtitulo').value.trim(),
     data: document.getElementById('capa-data').value.trim(),
     langPrompt: document.getElementById('capa-lang').value.trim(),
   };
 
-  ['pt', 'en'].forEach((lang) => {
-    const p = lang;
-    propostaData.conteudo[p].selecaoTitulo = document.getElementById(`${p}-selecao-titulo`).value.trim();
-    propostaData.conteudo[p].selecaoSubtitulo = document.getElementById(`${p}-selecao-sub`).value.trim();
-    propostaData.conteudo[p].selecaoConfirmacao = document.getElementById(`${p}-selecao-conf`).value.trim();
-    propostaData.conteudo[p].intro = {
-      label: document.getElementById(`${p}-intro-label`).value.trim(),
-      titulo: document.getElementById(`${p}-intro-titulo`).value.trim(),
-      textos: document.getElementById(`${p}-intro-textos`).value.trim(),
-    };
-    propostaData.conteudo[p].agradecimentos = document.getElementById(`${p}-agrad`).value.trim();
-    propostaData.conteudo[p].flowerBar = {
-      tag: document.getElementById(`${p}-fb-tag`).value.trim(),
-      titulo: document.getElementById(`${p}-fb-titulo`).value.trim(),
-      subtitulo: document.getElementById(`${p}-fb-sub`).value.trim(),
-      texto: document.getElementById(`${p}-fb-texto`).value.trim(),
-      items: document.getElementById(`${p}-fb-items`).value.trim(),
-      fecho: document.getElementById(`${p}-fb-fecho`).value.trim(),
-    };
-    for (let i = 0; i < 3; i++) {
-      propostaData.conteudo[p].conceitos[i] = {
-        tag: document.getElementById(`${p}-c${i}-tag`).value.trim(),
-        nome: document.getElementById(`${p}-c${i}-nome`).value.trim(),
-        para: document.getElementById(`${p}-c${i}-para`).value.trim(),
-        descricao: document.getElementById(`${p}-c${i}-desc`).value.trim(),
-        coerencia: document.getElementById(`${p}-c${i}-coer`).value.trim(),
-        pecas: [
-          document.getElementById(`${p}-c${i}-p0`).value.trim(),
-          document.getElementById(`${p}-c${i}-p1`).value.trim(),
-          document.getElementById(`${p}-c${i}-p2`).value.trim(),
-          document.getElementById(`${p}-c${i}-p3`).value.trim(),
-        ],
-      };
-    }
-  });
+  ['pt', 'en'].forEach((lang) => collectLangFromUI(lang));
 
   propostaData.capa = capa;
+  propostaData.tema = document.getElementById('proposta-tema')?.value || 'kaia';
+  if (propostaData.tema === 'personalizado') {
+    propostaData.temaCustom = { vars: collectTemaCustomFromUI() };
+  }
+  propostaData.tipografia = document.getElementById('proposta-tipografia')?.value || 'kaia';
   return propostaData;
 }
 
@@ -682,37 +888,25 @@ function setFieldValue(id, value) {
 function applyPropostaToEditor() {
   const d = propostaData;
   setFieldValue('capa-cliente', d.capa.cliente);
+  setFieldValue('capa-cliente-tamanho', d.capa.clienteTamanho || 'auto');
   setFieldValue('capa-subtitulo', d.capa.subtitulo);
   setFieldValue('capa-data', d.capa.data);
   setFieldValue('capa-lang', d.capa.langPrompt);
+  if (!d.temaCustom?.vars) {
+    propostaData.temaCustom = { vars: getDefaultTemaCustomVars() };
+  } else {
+    propostaData.temaCustom = d.temaCustom;
+  }
+  setFieldValue('proposta-tema', d.tema || 'kaia');
+  syncTemaPickerUI(d.tema || 'kaia');
+  applyTemaCustomToUI(resolvePropostaTemaVars(d));
+  setFieldValue('proposta-tipografia', d.tipografia || 'kaia');
+  syncTipografiaPickerUI(d.tipografia || 'kaia');
 
   ['pt', 'en'].forEach((lang) => {
-    const c = d.conteudo[lang] || {};
-    setFieldValue(`${lang}-selecao-titulo`, c.selecaoTitulo);
-    setFieldValue(`${lang}-selecao-sub`, c.selecaoSubtitulo);
-    setFieldValue(`${lang}-selecao-conf`, c.selecaoConfirmacao);
-    setFieldValue(`${lang}-intro-label`, c.intro?.label);
-    setFieldValue(`${lang}-intro-titulo`, c.intro?.titulo);
-    setFieldValue(`${lang}-intro-textos`, c.intro?.textos);
-    setFieldValue(`${lang}-agrad`, c.agradecimentos);
-    setFieldValue(`${lang}-fb-tag`, c.flowerBar?.tag);
-    setFieldValue(`${lang}-fb-titulo`, c.flowerBar?.titulo);
-    setFieldValue(`${lang}-fb-sub`, c.flowerBar?.subtitulo);
-    setFieldValue(`${lang}-fb-texto`, c.flowerBar?.texto);
-    setFieldValue(`${lang}-fb-items`, c.flowerBar?.items);
-    setFieldValue(`${lang}-fb-fecho`, c.flowerBar?.fecho);
-    for (let i = 0; i < 3; i++) {
-      const co = c.conceitos?.[i] || {};
-      setFieldValue(`${lang}-c${i}-tag`, co.tag);
-      setFieldValue(`${lang}-c${i}-nome`, co.nome);
-      setFieldValue(`${lang}-c${i}-para`, co.para);
-      setFieldValue(`${lang}-c${i}-desc`, co.descricao);
-      setFieldValue(`${lang}-c${i}-coer`, co.coerencia);
-      setFieldValue(`${lang}-c${i}-p0`, co.pecas?.[0]);
-      setFieldValue(`${lang}-c${i}-p1`, co.pecas?.[1]);
-      setFieldValue(`${lang}-c${i}-p2`, co.pecas?.[2]);
-      setFieldValue(`${lang}-c${i}-p3`, co.pecas?.[3]);
-    }
+    applyLangFieldsToUI(lang);
+    syncMarkdownTextarea(lang);
+    applyTextEditModeUI(lang);
   });
 
   initParagraphCounts();
@@ -743,9 +937,12 @@ function buildEditorShell() {
       <div class="section-head" data-section>Capa</div>
       <div class="section-body">
         ${buildField('capa-cliente', 'Nome do cliente', d.capa.cliente)}
+        ${buildCapaClienteTamanhoField(d.capa.clienteTamanho)}
         ${buildField('capa-subtitulo', 'Subtítulo', d.capa.subtitulo)}
         ${buildField('capa-data', 'Data e local', d.capa.data)}
         ${buildField('capa-lang', 'Texto idiomas', d.capa.langPrompt)}
+        ${buildTemaPickerHtml(d.tema || 'kaia', d.temaCustom)}
+        ${buildTipografiaPickerHtml(d.tipografia || 'kaia')}
       </div>
     </div>
 
@@ -811,6 +1008,195 @@ function initParagraphCounts() {
   });
 }
 
+function isValidTemaId(id) {
+  return id === 'personalizado' || !!PROPOSTA_TEMAS[id];
+}
+
+function buildTipografiaPickerHtml(selectedId) {
+  const current = PROPOSTA_TIPOGRAFIAS[selectedId] ? selectedId : 'kaia';
+  const buttons = Object.entries(PROPOSTA_TIPOGRAFIAS)
+    .map(([id, t]) => {
+      const serif = t.vars['--serif'].replace(/"/g, "'");
+      return `<button type="button" class="tipografia-btn${id === current ? ' active' : ''}" data-tipografia-pick="${id}">
+        <span class="tipografia-btn-name" style="font-family:${serif}">Aa</span>
+        <span class="tipografia-btn-desc">${escapeHtml(t.label)}</span>
+      </button>`;
+    })
+    .join('');
+  const options = Object.entries(PROPOSTA_TIPOGRAFIAS)
+    .map(([id, t]) => `<option value="${id}"${id === current ? ' selected' : ''}>${escapeHtml(t.label)}</option>`)
+    .join('');
+  return `<div class="tipografia-picker field">
+    <label for="proposta-tipografia">Tipografia</label>
+    <div class="tipografia-options">${buttons}</div>
+    <select id="proposta-tipografia" class="tema-select-hidden" aria-label="Tipografia">${options}</select>
+    <p class="hint">Títulos e textos elegantes usam a fonte escolhida; botões e etiquetas mantêm Jost.</p>
+  </div>`;
+}
+
+function syncTipografiaPickerUI(tipografiaId) {
+  const id = PROPOSTA_TIPOGRAFIAS[tipografiaId] ? tipografiaId : 'kaia';
+  const select = document.getElementById('proposta-tipografia');
+  if (select) select.value = id;
+  document.querySelectorAll('[data-tipografia-pick]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tipografiaPick === id);
+  });
+}
+
+function setPropostaTipografia(tipografiaId) {
+  const id = PROPOSTA_TIPOGRAFIAS[tipografiaId] ? tipografiaId : 'kaia';
+  propostaData.tipografia = id;
+  syncTipografiaPickerUI(id);
+  schedulePreview(400);
+}
+
+function buildTemaCustomPanelHtml(vars, isOpen) {
+  const v = vars || getDefaultTemaCustomVars();
+  const fields = TEMA_VAR_FIELDS.map(({ key, label }) => {
+    const hex = normalizeHexColor(v[key] || '#000000');
+    const safeKey = key.replace(/^--/, '');
+    return `<div class="tema-custom-field">
+      <label for="tema-var-${safeKey}">${label}</label>
+      <div class="tema-custom-input-row">
+        <input type="color" id="tema-var-${safeKey}" data-tema-var="${key}" value="${hex}">
+        <input type="text" data-tema-var-text="${key}" value="${hex}" maxlength="7" spellcheck="false">
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="tema-custom-panel${isOpen ? '' : ' hidden'}" id="tema-custom-panel">
+    <p class="hint">Define as cores do layout. Guardam-se no JSON e no HTML exportado.</p>
+    <div class="tema-custom-grid">${fields}</div>
+    <div class="tema-custom-actions">
+      <button type="button" class="btn btn-sm" id="btn-tema-copy-preset">Copiar da paleta KAIA</button>
+      <button type="button" class="btn btn-sm" id="btn-tema-from-current">Usar paleta seleccionada como base</button>
+    </div>
+  </div>`;
+}
+
+function buildTemaPickerHtml(selectedId, temaCustom) {
+  const current = isValidTemaId(selectedId) ? selectedId : 'kaia';
+  const customVars = temaCustom?.vars || getDefaultTemaCustomVars();
+  const customPreview = getTemaPreviewColors(customVars);
+  const swatches = Object.entries(PROPOSTA_TEMAS)
+    .map(([id, tema]) => {
+      let colors;
+      if (tema.custom) {
+        colors = customPreview.map((c) => `<i style="background:${c}"></i>`).join('');
+      } else {
+        colors = (tema.preview || []).map((c) => `<i style="background:${c}"></i>`).join('');
+      }
+      const extraClass = tema.custom ? ' tema-swatch-custom' : '';
+      return `<button type="button" class="tema-swatch${extraClass}${id === current ? ' active' : ''}" data-tema-pick="${id}" title="${escapeHtml(tema.label)}">
+        <span class="tema-swatch-colors">${colors}</span>
+        <span class="tema-swatch-label">${escapeHtml(tema.label)}</span>
+      </button>`;
+    })
+    .join('');
+  const options = Object.entries(PROPOSTA_TEMAS)
+    .map(([id, tema]) => `<option value="${id}"${id === current ? ' selected' : ''}>${escapeHtml(tema.label)}</option>`)
+    .join('');
+  return `<div class="tema-picker field">
+    <label for="proposta-tema">Cor do layout</label>
+    <div class="tema-swatches">${swatches}</div>
+    <select id="proposta-tema" class="tema-select-hidden" aria-label="Cor do layout">${options}</select>
+    ${buildTemaCustomPanelHtml(customVars, current === 'personalizado')}
+    <p class="hint">Escolhe uma paleta ou «Personalizado» para definir cada cor.</p>
+  </div>`;
+}
+
+function collectTemaCustomFromUI() {
+  const vars = { ...getDefaultTemaCustomVars() };
+  TEMA_VAR_FIELDS.forEach(({ key }) => {
+    const safeKey = key.replace(/^--/, '');
+    const colorEl = document.getElementById(`tema-var-${safeKey}`);
+    const textEl = document.querySelector(`[data-tema-var-text="${key}"]`);
+    const raw = colorEl?.value || textEl?.value || vars[key];
+    vars[key] = normalizeHexColor(raw) || vars[key];
+  });
+  return vars;
+}
+
+function applyTemaCustomToUI(vars) {
+  const v = vars || getDefaultTemaCustomVars();
+  TEMA_VAR_FIELDS.forEach(({ key }) => {
+    const safeKey = key.replace(/^--/, '');
+    const hex = normalizeHexColor(v[key] || '#000000');
+    const colorEl = document.getElementById(`tema-var-${safeKey}`);
+    const textEl = document.querySelector(`[data-tema-var-text="${key}"]`);
+    if (colorEl) colorEl.value = hex;
+    if (textEl) textEl.value = hex;
+  });
+  updatePersonalizadoSwatchPreview(v);
+}
+
+function updatePersonalizadoSwatchPreview(vars) {
+  const colorsEl = document.querySelector('.tema-swatch-custom .tema-swatch-colors');
+  if (!colorsEl) return;
+  const colors = getTemaPreviewColors(vars);
+  colorsEl.innerHTML = colors.map((c) => `<i style="background:${c}"></i>`).join('');
+}
+
+function syncTemaPickerUI(temaId) {
+  const id = isValidTemaId(temaId) ? temaId : 'kaia';
+  const select = document.getElementById('proposta-tema');
+  if (select) select.value = id;
+  document.querySelectorAll('.tema-swatch').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.temaPick === id);
+  });
+  const panel = document.getElementById('tema-custom-panel');
+  if (panel) panel.classList.toggle('hidden', id !== 'personalizado');
+}
+
+function seedTemaCustomFromPreset(presetId) {
+  const id = presetId && presetId !== 'personalizado' ? presetId : 'kaia';
+  propostaData.temaCustom = { vars: { ...resolvePropostaTemaVars({ tema: id }) } };
+  applyTemaCustomToUI(propostaData.temaCustom.vars);
+}
+
+function setPropostaTema(temaId, opts = {}) {
+  const prev = propostaData.tema;
+  const id = isValidTemaId(temaId) ? temaId : 'kaia';
+  if (id !== 'personalizado') propostaData._lastTemaPreset = id;
+  if (id === 'personalizado') {
+    if (!propostaData.temaCustom?.vars || opts.seedFromPreset) {
+      const base = prev && prev !== 'personalizado' ? prev : 'kaia';
+      seedTemaCustomFromPreset(base);
+    } else {
+      applyTemaCustomToUI(propostaData.temaCustom.vars);
+    }
+  }
+  propostaData.tema = id;
+  syncTemaPickerUI(id);
+  schedulePreview(400);
+}
+
+function onTemaCustomInputChange() {
+  propostaData.tema = 'personalizado';
+  propostaData.temaCustom = { vars: collectTemaCustomFromUI() };
+  const select = document.getElementById('proposta-tema');
+  if (select) select.value = 'personalizado';
+  syncTemaPickerUI('personalizado');
+  schedulePreview(500);
+}
+
+function buildCapaClienteTamanhoField(value) {
+  const v = value || 'auto';
+  const options = [
+    { value: 'auto', label: 'Padrão (responsivo)' },
+    { value: 'md', label: 'Médio' },
+    { value: 'sm', label: 'Pequeno' },
+    { value: 'xs', label: 'Muito pequeno' },
+    { value: 'xxs', label: 'Extra pequeno (nomes longos)' },
+  ];
+  const optsHtml = options
+    .map((o) => `<option value="${o.value}"${o.value === v ? ' selected' : ''}>${o.label}</option>`)
+    .join('');
+  return `<div class="field"><label for="capa-cliente-tamanho">Tamanho do nome</label>
+    <select id="capa-cliente-tamanho">${optsHtml}</select>
+    <p class="hint">Reduz se o nome for longo e não couber bem na capa.</p>
+  </div>`;
+}
+
 function buildField(id, label, value, opts = {}) {
   if (opts.textarea) {
     return `<div class="field"><label for="${id}">${label}</label>
@@ -823,9 +1209,121 @@ function buildField(id, label, value, opts = {}) {
     <input type="text" id="${id}" value="${escapeHtml(value || '')}"></div>`;
 }
 
-function langPanelHtml(lang, c) {
-  const active = lang === 'pt' ? 'active' : '';
-  const label = lang === 'pt' ? 'Português' : 'English';
+function getTextEditMode(lang) {
+  return textEditModes[lang] || 'fields';
+}
+
+function collectLangFromFields(lang) {
+  const p = lang;
+  const c = propostaData.conteudo[p];
+  c.selecaoTitulo = document.getElementById(`${p}-selecao-titulo`)?.value.trim() || '';
+  c.selecaoSubtitulo = document.getElementById(`${p}-selecao-sub`)?.value.trim() || '';
+  c.selecaoConfirmacao = document.getElementById(`${p}-selecao-conf`)?.value.trim() || '';
+  c.intro = {
+    label: document.getElementById(`${p}-intro-label`)?.value.trim() || '',
+    titulo: document.getElementById(`${p}-intro-titulo`)?.value.trim() || '',
+    textos: document.getElementById(`${p}-intro-textos`)?.value.trim() || '',
+  };
+  c.agradecimentos = document.getElementById(`${p}-agrad`)?.value.trim() || '';
+  c.flowerBar = {
+    tag: document.getElementById(`${p}-fb-tag`)?.value.trim() || '',
+    titulo: document.getElementById(`${p}-fb-titulo`)?.value.trim() || '',
+    subtitulo: document.getElementById(`${p}-fb-sub`)?.value.trim() || '',
+    texto: document.getElementById(`${p}-fb-texto`)?.value.trim() || '',
+    items: document.getElementById(`${p}-fb-items`)?.value.trim() || '',
+    fecho: document.getElementById(`${p}-fb-fecho`)?.value.trim() || '',
+  };
+  for (let i = 0; i < 3; i++) {
+    c.conceitos[i] = {
+      tag: document.getElementById(`${p}-c${i}-tag`)?.value.trim() || '',
+      nome: document.getElementById(`${p}-c${i}-nome`)?.value.trim() || '',
+      para: document.getElementById(`${p}-c${i}-para`)?.value.trim() || '',
+      descricao: document.getElementById(`${p}-c${i}-desc`)?.value.trim() || '',
+      coerencia: document.getElementById(`${p}-c${i}-coer`)?.value.trim() || '',
+      pecas: [
+        document.getElementById(`${p}-c${i}-p0`)?.value.trim() || '',
+        document.getElementById(`${p}-c${i}-p1`)?.value.trim() || '',
+        document.getElementById(`${p}-c${i}-p2`)?.value.trim() || '',
+        document.getElementById(`${p}-c${i}-p3`)?.value.trim() || '',
+      ],
+    };
+  }
+}
+
+function collectLangFromMarkdown(lang) {
+  const ta = document.getElementById(`${lang}-markdown-source`);
+  if (!ta) return;
+  const parsed = parseLangMarkdown(ta.value);
+  Object.assign(propostaData.conteudo[lang], parsed);
+}
+
+function collectLangFromUI(lang) {
+  if (getTextEditMode(lang) === 'markdown') collectLangFromMarkdown(lang);
+  else collectLangFromFields(lang);
+}
+
+function applyLangFieldsToUI(lang) {
+  const c = propostaData.conteudo[lang] || {};
+  setFieldValue(`${lang}-selecao-titulo`, c.selecaoTitulo);
+  setFieldValue(`${lang}-selecao-sub`, c.selecaoSubtitulo);
+  setFieldValue(`${lang}-selecao-conf`, c.selecaoConfirmacao);
+  setFieldValue(`${lang}-intro-label`, c.intro?.label);
+  setFieldValue(`${lang}-intro-titulo`, c.intro?.titulo);
+  setFieldValue(`${lang}-intro-textos`, c.intro?.textos);
+  setFieldValue(`${lang}-agrad`, c.agradecimentos);
+  setFieldValue(`${lang}-fb-tag`, c.flowerBar?.tag);
+  setFieldValue(`${lang}-fb-titulo`, c.flowerBar?.titulo);
+  setFieldValue(`${lang}-fb-sub`, c.flowerBar?.subtitulo);
+  setFieldValue(`${lang}-fb-texto`, c.flowerBar?.texto);
+  setFieldValue(`${lang}-fb-items`, c.flowerBar?.items);
+  setFieldValue(`${lang}-fb-fecho`, c.flowerBar?.fecho);
+  for (let i = 0; i < 3; i++) {
+    const co = c.conceitos?.[i] || {};
+    setFieldValue(`${lang}-c${i}-tag`, co.tag);
+    setFieldValue(`${lang}-c${i}-nome`, co.nome);
+    setFieldValue(`${lang}-c${i}-para`, co.para);
+    setFieldValue(`${lang}-c${i}-desc`, co.descricao);
+    setFieldValue(`${lang}-c${i}-coer`, co.coerencia);
+    setFieldValue(`${lang}-c${i}-p0`, co.pecas?.[0]);
+    setFieldValue(`${lang}-c${i}-p1`, co.pecas?.[1]);
+    setFieldValue(`${lang}-c${i}-p2`, co.pecas?.[2]);
+    setFieldValue(`${lang}-c${i}-p3`, co.pecas?.[3]);
+  }
+}
+
+function syncMarkdownTextarea(lang) {
+  const ta = document.getElementById(`${lang}-markdown-source`);
+  if (!ta) return;
+  ta.value = langContentToMarkdown(propostaData.conteudo[lang]);
+}
+
+function applyTextEditModeUI(lang) {
+  const mode = getTextEditMode(lang);
+  const fieldsWrap = document.querySelector(`[data-lang-fields="${lang}"]`);
+  const mdWrap = document.querySelector(`[data-lang-markdown="${lang}"]`);
+  if (fieldsWrap) fieldsWrap.classList.toggle('hidden', mode === 'markdown');
+  if (mdWrap) mdWrap.classList.toggle('hidden', mode !== 'markdown');
+
+  document.querySelectorAll(`.edit-mode-btn[data-lang="${lang}"]`).forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.editMode === mode);
+  });
+}
+
+function setTextEditMode(lang, mode) {
+  if (getTextEditMode(lang) === 'fields') collectLangFromFields(lang);
+  else collectLangFromMarkdown(lang);
+
+  textEditModes[lang] = mode;
+  saveTextEditModes(textEditModes);
+
+  if (mode === 'markdown') syncMarkdownTextarea(lang);
+  else applyLangFieldsToUI(lang);
+
+  applyTextEditModeUI(lang);
+  schedulePreview();
+}
+
+function langFieldsHtml(lang, c) {
   let conceitosHtml = '';
   for (let i = 0; i < 3; i++) {
     const co = c.conceitos[i] || {};
@@ -842,7 +1340,7 @@ function langPanelHtml(lang, c) {
     </div>`;
   }
 
-  return `<div class="lang-panel ${active}" data-lang-panel="${lang}">
+  return `
     ${buildField(`${lang}-selecao-titulo`, 'Título — Sugestão de flores', c.selecaoTitulo)}
     ${buildField(`${lang}-selecao-sub`, 'Subtítulo seleção', c.selecaoSubtitulo, { textarea: true, rows: 2 })}
     ${buildField(`${lang}-selecao-conf`, 'Mensagem após seleção ({nome})', c.selecaoConfirmacao)}
@@ -871,6 +1369,28 @@ function langPanelHtml(lang, c) {
       hint: 'Separa parágrafos com linha em branco.',
       countParas: true,
     })}
+  `;
+}
+
+function langPanelHtml(lang, c) {
+  const active = lang === 'pt' ? 'active' : '';
+  const mode = textEditModes[lang] || 'fields';
+  const fieldsHidden = mode === 'markdown' ? 'hidden' : '';
+  const mdHidden = mode === 'markdown' ? '' : 'hidden';
+
+  return `<div class="lang-panel ${active}" data-lang-panel="${lang}">
+    <div class="edit-mode-bar">
+      <span class="edit-mode-label">Modo</span>
+      <button type="button" class="edit-mode-btn ${mode === 'fields' ? 'active' : ''}" data-edit-mode="fields" data-lang="${lang}">Campos</button>
+      <button type="button" class="edit-mode-btn ${mode === 'markdown' ? 'active' : ''}" data-edit-mode="markdown" data-lang="${lang}">Markdown</button>
+    </div>
+    <div class="lang-fields-wrap ${fieldsHidden}" data-lang-fields="${lang}">
+      ${langFieldsHtml(lang, c)}
+    </div>
+    <div class="lang-markdown-wrap ${mdHidden}" data-lang-markdown="${lang}">
+      <p class="hint markdown-hint">Secções com <code>=== NOME ===</code> · parágrafos com linha em branco · peças com <code>|</code> · itens do Flower Bar um por linha.</p>
+      <textarea class="markdown-source" id="${lang}-markdown-source" spellcheck="false">${escapeHtml(langContentToMarkdown(c))}</textarea>
+    </div>
   </div>`;
 }
 
@@ -931,8 +1451,37 @@ function conceitoGalleryHtml(ci) {
   </div>`;
 }
 
+function getFbEditorSlotCount() {
+  const len = (propostaData.imagens.flowerBar || []).length;
+  return len > 0 ? len : 12;
+}
+
+function syncFlowerBarArrayToSlotCount(count) {
+  if (!propostaData.imagens.flowerBar) propostaData.imagens.flowerBar = [];
+  while (propostaData.imagens.flowerBar.length < count) {
+    propostaData.imagens.flowerBar.push('');
+  }
+  while (propostaData.imagens.flowerBar.length > count) {
+    propostaData.imagens.flowerBar.pop();
+  }
+}
+
+function removeFlowerBarSlot(index) {
+  const count = getFbEditorSlotCount();
+  if (count <= 1) {
+    showToast('Tem de existir pelo menos um slot no Flower Bar');
+    return;
+  }
+  syncFlowerBarArrayToSlotCount(count);
+  propostaData.imagens.flowerBar.splice(index, 1);
+  refreshFlowerBarGallery();
+  showToast('Slot removido');
+  schedulePreview(600);
+}
+
 function flowerBarImagesHtml() {
-  const count = Math.max(12, (propostaData.imagens.flowerBar || []).length);
+  const count = getFbEditorSlotCount();
+  syncFlowerBarArrayToSlotCount(count);
   let slots = '';
   for (let i = 0; i < count; i++) {
     slots += imageSlotHtml(`img-fb-${i}`, `FB ${i + 1}`, propostaData.imagens.flowerBar[i] || '', {
@@ -973,6 +1522,7 @@ function imageSlotHtml(id, label, src, opts = {}) {
     <div class="slot-actions">
       <button type="button" class="slot-btn" data-pick="${id}">Trocar</button>
       <button type="button" class="slot-btn danger" data-clear="${id}">Limpar</button>
+      ${opts.fb ? `<button type="button" class="slot-btn danger remove-slot" data-remove-fb="${opts.index}" title="Remove este slot da grelha">Remover</button>` : ''}
     </div>
     <input type="file" accept="image/*" id="${id}-file">
   </div>`;
@@ -1045,7 +1595,8 @@ function refreshFlowerBarGallery() {
     refreshImagesPanel();
     return;
   }
-  const count = propostaData.imagens.flowerBar.length;
+  const count = getFbEditorSlotCount();
+  syncFlowerBarArrayToSlotCount(count);
   let html = '';
   for (let i = 0; i < count; i++) {
     html += imageSlotHtml(`img-fb-${i}`, `FB ${i + 1}`, propostaData.imagens.flowerBar[i] || '', {
@@ -1263,6 +1814,9 @@ function markPreviewStale() {
 
 function getPreviewFingerprint(data) {
   return JSON.stringify({
+    tema: data.tema || 'kaia',
+    tipografia: data.tipografia || 'kaia',
+    temaCustom: data.tema === 'personalizado' ? data.temaCustom : null,
     capa: data.capa,
     conteudo: data.conteudo,
     imgMeta: {
@@ -1296,6 +1850,13 @@ function bindEditorEventsOnce() {
       return;
     }
 
+    const modeBtn = e.target.closest('.edit-mode-btn');
+    if (modeBtn?.dataset.lang && modeBtn.dataset.editMode) {
+      e.preventDefault();
+      setTextEditMode(modeBtn.dataset.lang, modeBtn.dataset.editMode);
+      return;
+    }
+
     if (e.target.dataset.pick) {
       e.preventDefault();
       document.getElementById(`${e.target.dataset.pick}-file`)?.click();
@@ -1304,6 +1865,24 @@ function bindEditorEventsOnce() {
       e.preventDefault();
       setImageSlot(e.target.dataset.clear, '');
       schedulePreview(600);
+    }
+    if (e.target.dataset.removeFb !== undefined) {
+      e.preventDefault();
+      removeFlowerBarSlot(+e.target.dataset.removeFb);
+    }
+    const temaPick = e.target.closest('[data-tema-pick]');
+    if (temaPick?.dataset.temaPick) {
+      e.preventDefault();
+      collectFormData();
+      setPropostaTema(temaPick.dataset.temaPick);
+      return;
+    }
+    const tipografiaPick = e.target.closest('[data-tipografia-pick]');
+    if (tipografiaPick?.dataset.tipografiaPick) {
+      e.preventDefault();
+      collectFormData();
+      setPropostaTipografia(tipografiaPick.dataset.tipografiaPick);
+      return;
     }
     if (e.target.id === 'btn-add-fb') {
       collectFormData();
@@ -1317,6 +1896,23 @@ function bindEditorEventsOnce() {
     if (e.target.id?.includes('intro-textos') || e.target.id?.includes('-agrad')) {
       const countEl = document.getElementById('count-' + e.target.id);
       if (countEl) countEl.textContent = countParagraphs(e.target.value) + ' parágrafo(s)';
+    }
+    if (e.target.classList?.contains('markdown-source')) {
+      const lang = e.target.id?.replace('-markdown-source', '');
+      if (lang === 'pt' || lang === 'en') collectLangFromMarkdown(lang);
+    }
+    if (e.target.dataset.temaVar || e.target.dataset.temaVarText) {
+      const key = e.target.dataset.temaVar || e.target.dataset.temaVarText;
+      const safeKey = key.replace(/^--/, '');
+      const hex = normalizeHexColor(e.target.value);
+      if (hex) {
+        const colorEl = document.getElementById(`tema-var-${safeKey}`);
+        const textEl = document.querySelector(`[data-tema-var-text="${key}"]`);
+        if (colorEl && e.target.type === 'text') colorEl.value = hex;
+        if (textEl && e.target.type === 'color') textEl.value = hex;
+      }
+      onTemaCustomInputChange();
+      return;
     }
     schedulePreview();
   });
@@ -1335,6 +1931,26 @@ function bindEditorEventsOnce() {
         const label = document.querySelector(`[data-slot="img-c${m[1]}-p${m[2]}"] .slot-label`);
         if (label) label.textContent = e.target.value.trim() || label.textContent;
       }
+    }
+    if (e.target.id === 'capa-cliente-tamanho') schedulePreview(400);
+    if (e.target.id === 'proposta-tema') {
+      collectFormData();
+      setPropostaTema(e.target.value);
+    }
+    if (e.target.id === 'proposta-tipografia') {
+      collectFormData();
+      setPropostaTipografia(e.target.value);
+    }
+    if (e.target.id === 'btn-tema-copy-preset') {
+      e.preventDefault();
+      seedTemaCustomFromPreset('kaia');
+      setPropostaTema('personalizado');
+    }
+    if (e.target.id === 'btn-tema-from-current') {
+      e.preventDefault();
+      const base = propostaData._lastTemaPreset || 'kaia';
+      seedTemaCustomFromPreset(base);
+      setPropostaTema('personalizado');
     }
   });
 }

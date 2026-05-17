@@ -24,10 +24,257 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+/** Tamanhos do nome na capa (chave → CSS font-size) */
+const CAPA_CLIENTE_TAMANHOS = {
+  auto: '',
+  md: 'clamp(52px, 9.5vw, 96px)',
+  sm: 'clamp(44px, 8vw, 80px)',
+  xs: 'clamp(36px, 6.5vw, 64px)',
+  xxs: 'clamp(28px, 5.5vw, 52px)',
+};
+
+function getCapaClienteTituloAttrs(capa) {
+  const key = capa?.clienteTamanho || 'auto';
+  const fontSize = CAPA_CLIENTE_TAMANHOS[key] ?? '';
+  if (!fontSize) return '';
+  return ` style="font-size:${fontSize}" data-cliente-tamanho="${escapeHtml(key)}"`;
+}
+
+function inferCapaClienteTamanho(tituloEl) {
+  if (!tituloEl) return 'auto';
+  const dataKey = tituloEl.getAttribute('data-cliente-tamanho');
+  if (dataKey && CAPA_CLIENTE_TAMANHOS[dataKey] !== undefined) return dataKey;
+  const inline = tituloEl.getAttribute('style') || '';
+  const m = inline.match(/font-size\s*:\s*([^;]+)/i);
+  if (!m) return 'auto';
+  const size = m[1].trim();
+  for (const [key, css] of Object.entries(CAPA_CLIENTE_TAMANHOS)) {
+    if (css && css === size) return key;
+  }
+  return 'auto';
+}
+
+/** Paletas de cor do layout (substituem variáveis :root) */
+const PROPOSTA_TEMAS = {
+  kaia: {
+    label: 'KAIA — Sage & Dourado',
+    preview: ['#C4A96A', '#8A9B80', '#FDFCFA'],
+    vars: {
+      '--branco': '#FDFCFA',
+      '--branco-escuro': '#F2EFE8',
+      '--creme': '#EDE8DE',
+      '--sage': '#8A9B80',
+      '--sage-escuro': '#4A5E42',
+      '--dourado': '#C4A96A',
+      '--dourado-suave': '#E8D9B0',
+      '--texto': '#1E2019',
+      '--texto-suave': '#7A7D70',
+    },
+  },
+  blush: {
+    label: 'Blush — Rosa suave',
+    preview: ['#C9897A', '#B08E8E', '#FDF9F8'],
+    vars: {
+      '--branco': '#FDF9F8',
+      '--branco-escuro': '#F5EDEA',
+      '--creme': '#EDD8D2',
+      '--sage': '#B08E8E',
+      '--sage-escuro': '#7A5555',
+      '--dourado': '#C9897A',
+      '--dourado-suave': '#E8C4B8',
+      '--texto': '#2A1F1D',
+      '--texto-suave': '#8A7570',
+    },
+  },
+  oceano: {
+    label: 'Oceano — Azul sereno',
+    preview: ['#8BA4B4', '#7A9BAB', '#FAFCFD'],
+    vars: {
+      '--branco': '#FAFCFD',
+      '--branco-escuro': '#EEF3F6',
+      '--creme': '#D9E4EC',
+      '--sage': '#7A9BAB',
+      '--sage-escuro': '#3D5A68',
+      '--dourado': '#8BA4B4',
+      '--dourado-suave': '#C5D6DE',
+      '--texto': '#1A2328',
+      '--texto-suave': '#6E7E85',
+    },
+  },
+  oliva: {
+    label: 'Oliva — Verde natural',
+    preview: ['#A8A070', '#6B7F56', '#FBFCF8'],
+    vars: {
+      '--branco': '#FBFCF8',
+      '--branco-escuro': '#EFF2E8',
+      '--creme': '#E2E8D4',
+      '--sage': '#6B7F56',
+      '--sage-escuro': '#3D4A32',
+      '--dourado': '#A8A070',
+      '--dourado-suave': '#D4CCAA',
+      '--texto': '#1C1F18',
+      '--texto-suave': '#6B7062',
+    },
+  },
+  lavanda: {
+    label: 'Lavanda — Roxo suave',
+    preview: ['#B39AC4', '#9B8FAF', '#FCFAFD'],
+    vars: {
+      '--branco': '#FCFAFD',
+      '--branco-escuro': '#F0ECF4',
+      '--creme': '#E4DCEC',
+      '--sage': '#9B8FAF',
+      '--sage-escuro': '#5E4F72',
+      '--dourado': '#B39AC4',
+      '--dourado-suave': '#D8C8E4',
+      '--texto': '#221C28',
+      '--texto-suave': '#7A6E85',
+    },
+  },
+  noir: {
+    label: 'Noir — Escuro elegante',
+    preview: ['#C4A96A', '#9A9A8E', '#1A1A18'],
+    vars: {
+      '--branco': '#1A1A18',
+      '--branco-escuro': '#242422',
+      '--creme': '#2E2E2A',
+      '--sage': '#9A9A8E',
+      '--sage-escuro': '#C8C8BE',
+      '--dourado': '#C4A96A',
+      '--dourado-suave': '#8A7348',
+      '--texto': '#F5F3EE',
+      '--texto-suave': '#A8A69E',
+    },
+  },
+  personalizado: {
+    label: 'Personalizado',
+    custom: true,
+    preview: ['#C4A96A', '#8A9B80', '#FDFCFA'],
+  },
+};
+
+const TEMA_VAR_FIELDS = [
+  { key: '--branco', label: 'Fundo principal' },
+  { key: '--branco-escuro', label: 'Fundo das secções' },
+  { key: '--creme', label: 'Creme / divisórias' },
+  { key: '--dourado', label: 'Destaque (botões, linhas)' },
+  { key: '--dourado-suave', label: 'Destaque suave' },
+  { key: '--sage', label: 'Subtítulos / acento 2' },
+  { key: '--sage-escuro', label: 'Acento 2 escuro' },
+  { key: '--texto', label: 'Texto principal' },
+  { key: '--texto-suave', label: 'Texto secundário' },
+];
+
+function getDefaultTemaCustomVars() {
+  return { ...PROPOSTA_TEMAS.kaia.vars };
+}
+
+function normalizeHexColor(value) {
+  if (!value) return '';
+  const v = String(value).trim();
+  if (/^#[0-9A-Fa-f]{6}$/.test(v)) return v.toUpperCase();
+  if (/^#[0-9A-Fa-f]{3}$/.test(v)) {
+    const r = v[1];
+    const g = v[2];
+    const b = v[3];
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return v;
+}
+
+const PROPOSTA_TIPOGRAFIAS = {
+  kaia: {
+    label: 'Cormorant Garamond',
+    fontsUrl:
+      'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap',
+    vars: {
+      '--serif': "'Cormorant Garamond', Georgia, serif",
+      '--sans': "'Jost', sans-serif",
+    },
+  },
+  baskervville: {
+    label: 'Baskervville',
+    fontsUrl:
+      'https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@200;300;400;500&display=swap',
+    vars: {
+      '--serif': "'Baskervville', Georgia, serif",
+      '--sans': "'Jost', sans-serif",
+    },
+  },
+};
+
+function resolvePropostaTipografiaVars(data) {
+  const id = data?.tipografia || 'kaia';
+  return { ...(PROPOSTA_TIPOGRAFIAS[id] || PROPOSTA_TIPOGRAFIAS.kaia).vars };
+}
+
+function getPropostaFontsUrl(data) {
+  const id = data?.tipografia || 'kaia';
+  return (PROPOSTA_TIPOGRAFIAS[id] || PROPOSTA_TIPOGRAFIAS.kaia).fontsUrl;
+}
+
+function resolvePropostaTemaVars(data) {
+  const id = data?.tema || 'kaia';
+  if (id === 'personalizado') {
+    return { ...getDefaultTemaCustomVars(), ...(data?.temaCustom?.vars || {}) };
+  }
+  return { ...(PROPOSTA_TEMAS[id] || PROPOSTA_TEMAS.kaia).vars };
+}
+
+function resolvePropostaRootVars(data) {
+  return { ...resolvePropostaTemaVars(data), ...resolvePropostaTipografiaVars(data) };
+}
+
+function getTemaPreviewColors(vars) {
+  const v = vars || getDefaultTemaCustomVars();
+  return [v['--dourado'], v['--sage'], v['--branco']];
+}
+
+function parseRootVarsFromCss(cssText) {
+  const m = cssText.match(/:root\s*\{([^}]*)\}/);
+  if (!m) return null;
+  const vars = {};
+  m[1].split(';').forEach((part) => {
+    const idx = part.indexOf(':');
+    if (idx < 0) return;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    if (key.startsWith('--')) vars[key] = val;
+  });
+  return vars;
+}
+
+function matchPresetTemaFromVars(vars) {
+  if (!vars) return null;
+  for (const [id, tema] of Object.entries(PROPOSTA_TEMAS)) {
+    if (tema.custom) continue;
+    const preset = tema.vars;
+    const matches = Object.keys(preset).every((k) => normalizeHexColor(preset[k]) === normalizeHexColor(vars[k]));
+    if (matches) return id;
+  }
+  return null;
+}
+
+function applyPropostaTema(cssText, data) {
+  const vars = resolvePropostaRootVars(data);
+  const varsBlock = Object.entries(vars)
+    .map(([k, v]) => `  ${k}: ${v};`)
+    .join('\n');
+  const newRoot = `:root {\n${varsBlock}\n}`;
+  if (/:root\s*\{/.test(cssText)) {
+    return cssText.replace(/:root\s*\{[^}]*\}/, newRoot);
+  }
+  return `${newRoot}\n${cssText}`;
+}
+
 function getDefaultPropostaData() {
   return {
+    tema: 'kaia',
+    tipografia: 'kaia',
+    temaCustom: { vars: getDefaultTemaCustomVars() },
     capa: {
       cliente: 'Sandra',
+      clienteTamanho: 'auto',
       subtitulo: 'Elegância Natural em Branco & Verde',
       data: '19 de Março · 2027 · Quinta do Coração, Vila Franca de Xira',
       langPrompt: 'Escolhe a tua língua · Choose your language',
@@ -188,6 +435,13 @@ function normalizeLangContent(langData) {
 
 
 function buildPropostaHtml(data, cssText) {
+  const temaId = data.tema || 'kaia';
+  const themedCss = applyPropostaTema(cssText, data);
+  const metaPayload = { tema: temaId, tipografia: data.tipografia || 'kaia' };
+  if (temaId === 'personalizado' && data.temaCustom) {
+    metaPayload.temaCustom = data.temaCustom;
+  }
+  const metaJson = JSON.stringify(metaPayload).replace(/</g, '\\u003c');
   const capa = data.capa || {};
   const imagens = data.imagens || { conceitos: [[], [], []], flowerBar: [] };
   const conteudo = {
@@ -198,7 +452,8 @@ function buildPropostaHtml(data, cssText) {
   const title = `${capa.cliente || 'Proposta'} — KAIA Events Design`;
   const conteudoJson = JSON.stringify(conteudo).replace(/</g, '\\u003c');
   const imagensJson = JSON.stringify(imagens).replace(/</g, '\\u003c');
-  const fbSlots = Math.max(12, imagens.flowerBar?.length || 0);
+  const fbArr = imagens.flowerBar || [];
+  const fbSlots = fbArr.length > 0 ? fbArr.length : 12;
 
   const runtimeJs = `const CONTEUDO = ${conteudoJson};
 const IMAGENS = ${imagensJson};
@@ -290,17 +545,18 @@ function renderHistoria(lang) {
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${escapeHtml(title)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link href="${getPropostaFontsUrl(data)}" rel="stylesheet">
 <style>
-${cssText}
+${themedCss}
 </style>
+<script type="application/json" id="proposta-meta">${metaJson}</script>
 </head>
-<body>
+<body data-tema="${escapeHtml(temaId)}" data-tipografia="${escapeHtml(data.tipografia || 'kaia')}">
 
 <section id="capa">
   <p class="kaia-brand">KAIA Events Design</p>
   <div class="capa-divider-h"></div>
-  <h1 class="capa-titulo">${escapeHtml(capa.cliente || '')}</h1>
+  <h1 class="capa-titulo"${getCapaClienteTituloAttrs(capa)}>${escapeHtml(capa.cliente || '')}</h1>
   <p class="capa-subtitulo">${escapeHtml(capa.subtitulo || '')}</p>
   <p class="capa-data">${escapeHtml(capa.data || '')}</p>
   <p class="lang-prompt">${escapeHtml(capa.langPrompt || 'Escolhe a tua língua · Choose your language')}</p>
@@ -470,7 +726,8 @@ function importPropostaFromHtml(html) {
     );
   }
 
-  let cliente = doc.querySelector('.capa-titulo')?.textContent?.trim() || '';
+  const tituloEl = doc.querySelector('.capa-titulo');
+  let cliente = tituloEl?.textContent?.trim() || '';
   const title = doc.querySelector('title')?.textContent || '';
   if (!cliente && title) {
     cliente = title.split('—')[0].split('-')[0].trim();
@@ -478,6 +735,7 @@ function importPropostaFromHtml(html) {
 
   const capa = {
     cliente,
+    clienteTamanho: inferCapaClienteTamanho(tituloEl),
     subtitulo: doc.querySelector('.capa-subtitulo')?.textContent?.trim() || '',
     data: doc.querySelector('.capa-data')?.textContent?.trim() || '',
     langPrompt:
@@ -491,5 +749,35 @@ function importPropostaFromHtml(html) {
     en: importLangFromHtml(vars.CONTEUDO.en),
   };
 
-  return { capa, imagens, conteudo };
+  let tema = doc.body?.getAttribute('data-tema') || 'kaia';
+  let tipografia = doc.body?.getAttribute('data-tipografia') || 'kaia';
+  let temaCustom = null;
+  const metaEl = doc.getElementById('proposta-meta');
+  if (metaEl?.textContent) {
+    try {
+      const meta = JSON.parse(metaEl.textContent);
+      if (meta.tema) tema = meta.tema;
+      if (meta.tipografia) tipografia = meta.tipografia;
+      if (meta.temaCustom) temaCustom = meta.temaCustom;
+    } catch {
+      /* ignore */
+    }
+  }
+  if (tema === 'personalizado' && !temaCustom?.vars) {
+    const styleText = doc.querySelector('style')?.textContent || html;
+    const parsed = parseRootVarsFromCss(styleText);
+    if (parsed && Object.keys(parsed).length) {
+      temaCustom = { vars: parsed };
+    }
+  }
+  if (tema !== 'personalizado') {
+    const preset = matchPresetTemaFromVars(
+      parseRootVarsFromCss(doc.querySelector('style')?.textContent || html)
+    );
+    if (preset) tema = preset;
+  }
+
+  const result = { tema, tipografia, capa, imagens, conteudo };
+  if (temaCustom) result.temaCustom = temaCustom;
+  return result;
 }
