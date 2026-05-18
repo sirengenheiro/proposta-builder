@@ -210,7 +210,10 @@ function resolvePropostaTipografiaVars(data) {
 
 function getPropostaFontsUrl(data) {
   const id = data?.tipografia || 'kaia';
-  return (PROPOSTA_TIPOGRAFIAS[id] || PROPOSTA_TIPOGRAFIAS.kaia).fontsUrl;
+  const base = (PROPOSTA_TIPOGRAFIAS[id] || PROPOSTA_TIPOGRAFIAS.kaia).fontsUrl;
+  if (base.includes('Raleway')) return base;
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}family=Raleway:ital,wght@0,300;0,400;0,500;1,300`;
 }
 
 function resolvePropostaTemaVars(data) {
@@ -267,11 +270,65 @@ function applyPropostaTema(cssText, data) {
   return `${newRoot}\n${cssText}`;
 }
 
+function normalizeInstagramUrl(handleOrUrl) {
+  const raw = (handleOrUrl || '').trim();
+  if (!raw) return 'https://www.instagram.com/kaiaeventsdesign/';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const handle = raw.replace(/^@/, '').replace(/\/$/, '');
+  return `https://www.instagram.com/${handle}/`;
+}
+
+function getInstagramDisplay(handleOrUrl) {
+  const raw = (handleOrUrl || '').trim();
+  if (!raw) return '@kaiaeventsdesign';
+  if (raw.includes('instagram.com')) {
+    const m = raw.match(/instagram\.com\/([^/?#]+)/i);
+    return m ? `@${m[1]}` : '@kaiaeventsdesign';
+  }
+  return raw.startsWith('@') ? raw : `@${raw.replace(/^@/, '')}`;
+}
+
+function buildKaiaBrandMastheadHtml(marca) {
+  const m = marca || {};
+  if (m.headerShow === false) return '';
+  const line1 = m.headerLine1 || 'Luxury Floral Styling';
+  const line2 = m.headerLine2 || 'Weddings & Flower Bar Experiences';
+  return `<header class="kaia-brand-masthead" role="banner">
+  <div class="kaia-brand-masthead-inner">
+    <p class="kaia-brand-masthead-name">KAIA</p>
+    <p class="kaia-brand-masthead-line1">${escapeHtml(line1)}</p>
+    <p class="kaia-brand-masthead-line2">${escapeHtml(line2)}</p>
+  </div>
+</header>`;
+}
+
+function buildKaiaFooterHtml(marca) {
+  const m = marca || {};
+  const tagline = m.footerTagline || 'KAIA · Reserved';
+  const instaRaw = m.instagram || 'kaiaeventsdesign';
+  const instaUrl = normalizeInstagramUrl(instaRaw);
+  const instaLabel = getInstagramDisplay(instaRaw);
+  return `<footer class="kaia-footer-premium" aria-label="KAIA Events Design">
+  <div class="kaia-footer-inner">
+    <span class="kaia-footer-tagline">${escapeHtml(tagline)}</span>
+    <span class="kaia-footer-divider" aria-hidden="true"></span>
+    <a class="kaia-footer-insta" href="${escapeHtml(instaUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(instaLabel)}</a>
+  </div>
+</footer>`;
+}
+
 function getDefaultPropostaData() {
   return {
     tema: 'kaia',
     tipografia: 'kaia',
     temaCustom: { vars: getDefaultTemaCustomVars() },
+    marca: {
+      instagram: 'kaiaeventsdesign',
+      footerTagline: 'KAIA · Reserved',
+      headerShow: true,
+      headerLine1: 'Luxury Floral Styling',
+      headerLine2: 'Weddings & Flower Bar Experiences',
+    },
     capa: {
       cliente: 'Sandra',
       clienteTamanho: 'auto',
@@ -437,7 +494,10 @@ function normalizeLangContent(langData) {
 function buildPropostaHtml(data, cssText) {
   const temaId = data.tema || 'kaia';
   const themedCss = applyPropostaTema(cssText, data);
-  const metaPayload = { tema: temaId, tipografia: data.tipografia || 'kaia' };
+  const metaPayload = {
+    tema: temaId,
+    tipografia: data.tipografia || 'kaia',
+  };
   if (temaId === 'personalizado' && data.temaCustom) {
     metaPayload.temaCustom = data.temaCustom;
   }
@@ -459,11 +519,9 @@ function buildPropostaHtml(data, cssText) {
 const IMAGENS = ${imagensJson};
 const FB_SLOTS = ${fbSlots};
 let lingua = null;
-let conceitoSelecionado = null;
 function escolherLingua(lang) {
   if (lingua === lang) return;
   lingua = lang;
-  conceitoSelecionado = null;
   document.getElementById('capa').style.display = 'none';
   document.getElementById('historia').classList.add('visivel');
   renderHistoria(lang);
@@ -471,7 +529,6 @@ function escolherLingua(lang) {
 }
 function voltarCapa() {
   lingua = null;
-  conceitoSelecionado = null;
   document.getElementById('historia').classList.remove('visivel');
   document.getElementById('capa').style.display = 'flex';
   document.getElementById('conteudo-historia').innerHTML = '';
@@ -493,18 +550,6 @@ function getFbImg(i) {
   if (src) return '<img src="' + src + '" alt="Flower Bar" style="width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center;display:block;">';
   return fbPlaceholder(i);
 }
-function selecionarConceito(idx) {
-  conceitoSelecionado = idx;
-  document.querySelectorAll('.conceito').forEach(function(el, i) {
-    el.classList.toggle('selecionado', i === idx);
-  });
-  var conf = document.getElementById('selecao-confirmacao');
-  if (conf) {
-    conf.classList.add('visivel');
-    var nome = CONTEUDO[lingua].conceitos[idx].nome;
-    conf.textContent = CONTEUDO[lingua].selecaoConfirmacao.replace('{nome}', nome);
-  }
-}
 function renderHistoria(lang) {
   var d = CONTEUDO[lang];
   var intro = d.intro;
@@ -514,8 +559,7 @@ function renderHistoria(lang) {
     '<div class="selecao-section"><h2 class="selecao-titulo">' + d.selecaoTitulo + '</h2><p class="selecao-subtitulo">' + d.selecaoSubtitulo + '</p></div>' +
     '<div class="conceitos-wrapper">';
   d.conceitos.forEach(function(c, idx) {
-    html += '<div class="conceito" data-idx="' + idx + '"><div class="conceito-selecao-bar"><button type="button" class="btn-selecionar-conceito" onclick="selecionarConceito(' + idx + ')">Selecionar esta opção</button></div>' +
-      '<div class="conceito-header"><span class="conceito-tag">' + c.tag + '</span><h2 class="conceito-nome">' + c.nome + '</h2>' +
+    html += '<div class="conceito" data-idx="' + idx + '"><div class="conceito-header"><span class="conceito-tag">' + c.tag + '</span><h2 class="conceito-nome">' + c.nome + '</h2>' +
       '<p class="conceito-para">' + c.para + '</p><p class="conceito-descricao">' + c.descricao + '</p><p class="conceito-coerencia">' + c.coerencia + '</p></div>' +
       '<div class="conceito-galeria">' + c.pecas.map(function(p, pi) {
         return '<div class="galeria-item"><p class="galeria-label">' + p + '</p>' + getPecaImg(idx, pi, p) + '</div>';
@@ -526,7 +570,7 @@ function renderHistoria(lang) {
     '<div class="fb-items">' + fb.items.map(function(item){ return '<span class="fb-item">' + item + '</span>'; }).join('') + '</div>' +
     '<div class="fb-galeria" style="grid-template-columns:repeat(4,minmax(0,1fr));max-width:960px;">';
   for (var i = 0; i < FB_SLOTS; i++) html += getFbImg(i);
-  html += '</div><p class="fb-fecho">' + fb.fecho + '</p><div id="selecao-confirmacao" class="selecao-confirmacao"></div></div>' +
+  html += '</div><p class="fb-fecho">' + fb.fecho + '</p></div>' +
     '<div class="agradecimentos" id="agradecimentos"><div class="agradec-texto">' +
     d.agradecimentos.map(function(p){ return '<p>' + p + '</p>'; }).join('') +
     '</div><p class="agradec-assinatura">KAIA Events Design</p></div>';
@@ -752,6 +796,7 @@ function importPropostaFromHtml(html) {
   let tema = doc.body?.getAttribute('data-tema') || 'kaia';
   let tipografia = doc.body?.getAttribute('data-tipografia') || 'kaia';
   let temaCustom = null;
+  let marcaFromMeta = null;
   const metaEl = doc.getElementById('proposta-meta');
   if (metaEl?.textContent) {
     try {
@@ -759,6 +804,7 @@ function importPropostaFromHtml(html) {
       if (meta.tema) tema = meta.tema;
       if (meta.tipografia) tipografia = meta.tipografia;
       if (meta.temaCustom) temaCustom = meta.temaCustom;
+      if (meta.marca) marcaFromMeta = meta.marca;
     } catch {
       /* ignore */
     }
@@ -777,7 +823,24 @@ function importPropostaFromHtml(html) {
     if (preset) tema = preset;
   }
 
-  const result = { tema, tipografia, capa, imagens, conteudo };
+  let marca = {
+    instagram: 'kaiaeventsdesign',
+    footerTagline: 'KAIA · Reserved',
+  };
+  const footerTagline = doc.querySelector('.kaia-footer-tagline')?.textContent?.trim();
+  const footerInsta = doc.querySelector('.kaia-footer-insta');
+  if (footerTagline) marca.footerTagline = footerTagline;
+  if (footerInsta?.getAttribute('href')) {
+    marca.instagram = footerInsta.getAttribute('href');
+  }
+  const h1 = doc.querySelector('.kaia-brand-masthead-line1')?.textContent?.trim();
+  const h2 = doc.querySelector('.kaia-brand-masthead-line2')?.textContent?.trim();
+  if (h1) marca.headerLine1 = h1;
+  if (h2) marca.headerLine2 = h2;
+  marca.headerShow = !!doc.querySelector('.kaia-brand-masthead');
+  if (marcaFromMeta) marca = { ...marca, ...marcaFromMeta };
+
+  const result = { tema, tipografia, marca, capa, imagens, conteudo };
   if (temaCustom) result.temaCustom = temaCustom;
   return result;
 }
